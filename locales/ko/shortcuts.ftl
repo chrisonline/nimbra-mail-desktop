@@ -34,6 +34,7 @@ shortcuts-action-mark-unread = 읽음 또는 읽지 않음
 shortcuts-action-toggle-star = 별표
 shortcuts-action-snooze = 다시 알림
 shortcuts-action-move-to = 이동
+shortcuts-action-label = 라벨 추가
 shortcuts-action-trash = 휴지통으로 이동
 shortcuts-action-report-spam = 스팸 신고
 shortcuts-action-find-from = 보낸 사람의 메일 찾기

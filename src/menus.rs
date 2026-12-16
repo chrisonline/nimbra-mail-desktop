@@ -1833,19 +1833,35 @@ impl Nimbra {
         // The labels of the threads' own account (in every account's mailboxes, maybe not
         // the one shown), or none when they are from several.
         let targets_account = self.targets_account();
-        let account_labels: Vec<mail::Label> = targets_account
+        let mut account_labels: Vec<mail::Label> = targets_account
             .as_deref()
             .map(|account| self.labels_of(account).to_vec())
             .unwrap_or_default();
+        // On Proton Mail Bridge, Label lists only its labels: one of its folders would move
+        // the mail, as Move to does.
+        if menu == Menu::Labels && crate::keyboard::on_bridge(&account_labels) {
+            account_labels.retain(|l| l.proton == Some(crate::keyboard::Proton::Labels));
+        }
         self.menu_labels = match menu {
             Menu::Labels => account_labels.clone(),
             Menu::Label(index) => self.labels.get(index).cloned().into_iter().collect(),
             _ => Vec::new(),
         };
         let t = self.theme();
-        let tints: Vec<Hsla> = (0..account_labels.len())
-            .map(|index| match targets_account.as_deref() {
-                Some(account) => self.label_tint(&t, account, index),
+        // Each in its own colour, by where it is among the account's labels (Bridge's
+        // folders are left out of Label above).
+        let tints: Vec<Hsla> = account_labels
+            .iter()
+            .enumerate()
+            .map(|(index, label)| match targets_account.as_deref() {
+                Some(account) => {
+                    let at = self
+                        .labels_of(account)
+                        .iter()
+                        .position(|l| l.id == label.id)
+                        .unwrap_or(index);
+                    self.label_tint(&t, account, at)
+                }
                 None => t.label_tint(None, index),
             })
             .collect();
@@ -3402,7 +3418,7 @@ impl Nimbra {
             }
             Menu::Labels => panel
                 .left(dp(150.))
-                .when(self.labels.is_empty(), |d| {
+                .when(self.menu_labels.is_empty(), |d| {
                     d.child(div().px(dp(10.)).py(dp(7.)).text_color(t.text3).child(
                         if self.is_demo() {
                             t!("actions-menu-labels-need-account")
@@ -3411,17 +3427,24 @@ impl Nimbra {
                         },
                     ))
                 })
+                // The labels `toggle_menu` gave it (on Proton Mail Bridge, not its folders),
+                // so a row picks the label it shows (`menu_choice`).
                 .children(
-                    self.labels
+                    self.menu_labels
                         .iter()
                         .enumerate()
                         .take(12)
                         .map(|(index, label)| {
+                            let at = self
+                                .labels
+                                .iter()
+                                .position(|l| l.id == label.id)
+                                .unwrap_or(index);
                             item(
                                 index,
                                 "tag",
                                 short(self.label_shown(&self.account_id, &label.name), 28),
-                                self.label_tint(t, &self.account_id, index),
+                                self.label_tint(t, &self.account_id, at),
                             )
                             .on_click(cx.listener(
                                 move |this, _, _, cx| this.menu_choice(Menu::Labels, index, cx),

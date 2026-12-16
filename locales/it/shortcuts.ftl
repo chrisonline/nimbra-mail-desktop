@@ -34,6 +34,7 @@ shortcuts-action-mark-unread = Letto o da leggere
 shortcuts-action-toggle-star = Speciale
 shortcuts-action-snooze = Posticipa
 shortcuts-action-move-to = Sposta in
+shortcuts-action-label = Aggiungi un’etichetta
 shortcuts-action-trash = Sposta nel Cestino
 shortcuts-action-report-spam = Segnala come spam
 shortcuts-action-find-from = Trova la posta del mittente

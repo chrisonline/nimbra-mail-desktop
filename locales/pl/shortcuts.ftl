@@ -34,6 +34,7 @@ shortcuts-action-mark-unread = Przeczytane lub nie
 shortcuts-action-toggle-star = Gwiazdka
 shortcuts-action-snooze = Odłóż
 shortcuts-action-move-to = Przenieś do
+shortcuts-action-label = Dodaj etykietę
 shortcuts-action-trash = Przenieś do kosza
 shortcuts-action-report-spam = Zgłoś spam
 shortcuts-action-find-from = Znajdź pocztę od nadawcy

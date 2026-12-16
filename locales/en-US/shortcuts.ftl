@@ -34,6 +34,7 @@ shortcuts-action-mark-unread = Read or unread
 shortcuts-action-toggle-star = Star
 shortcuts-action-snooze = Snooze
 shortcuts-action-move-to = Move to
+shortcuts-action-label = Add a label
 shortcuts-action-trash = Move to trash
 shortcuts-action-report-spam = Report spam
 shortcuts-action-find-from = Find mail from the sender

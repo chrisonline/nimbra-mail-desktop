@@ -333,11 +333,7 @@ impl Nimbra {
                     "reader-images" => (t!("palette-show-images"), PaletteRun::Command(id)),
                     _ => (crate::shortcuts::find(id)?.name(), PaletteRun::Command(id)),
                 };
-                let key = if id == "label" {
-                    SharedString::default()
-                } else {
-                    crate::shortcuts::label(id)
-                };
+                let key = crate::shortcuts::label(id);
                 Some((conversation, row(icon, name.to_string(), key, run)))
             })
             .partition(|(conversation, _)| *conversation);

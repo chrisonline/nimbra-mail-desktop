@@ -34,6 +34,7 @@ shortcuts-action-mark-unread = Αναγνωσμένο ή μη
 shortcuts-action-toggle-star = Αστέρι
 shortcuts-action-snooze = Αναβολή
 shortcuts-action-move-to = Μετακίνηση σε
+shortcuts-action-label = Προσθήκη ετικέτας
 shortcuts-action-trash = Μετακίνηση στον Κάδο
 shortcuts-action-report-spam = Αναφορά ως ανεπιθύμητου
 shortcuts-action-find-from = Εύρεση μηνυμάτων από τον αποστολέα

@@ -2362,9 +2362,18 @@ impl Nimbra {
                     .relative()
                     .child(menus::anchor_for(&self.menu_anchors, Menu::Labels))
                     .press(t)
-                    .tooltip(tip(t.dark, t!("reading-add-label"), ""))
+                    .tooltip(tip(
+                        t.dark,
+                        t!("reading-add-label"),
+                        crate::shortcuts::label("label"),
+                    ))
                     .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
-                        this.set_hint(*hovered, "reading-add-label", "", cx)
+                        this.set_hint(
+                            *hovered,
+                            "reading-add-label",
+                            crate::shortcuts::label("label"),
+                            cx,
+                        )
                     }))
                     .when(self.menu == Some(Menu::Labels), |d| d.bg(t.selected))
                     .on_click(cx.listener(|this, _, window, cx| {

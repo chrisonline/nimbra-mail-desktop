@@ -34,6 +34,7 @@ shortcuts-action-mark-unread = Lest eller ulest
 shortcuts-action-toggle-star = Stjernemerk
 shortcuts-action-snooze = Slumre
 shortcuts-action-move-to = Flytt til
+shortcuts-action-label = Legg til en etikett
 shortcuts-action-trash = Flytt til papirkurven
 shortcuts-action-report-spam = Rapporter som søppelpost
 shortcuts-action-find-from = Finn e-post fra avsenderen

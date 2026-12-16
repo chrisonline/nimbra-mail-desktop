@@ -34,6 +34,7 @@ shortcuts-action-mark-unread = Lexuar ose palexuar
 shortcuts-action-toggle-star = Yll
 shortcuts-action-snooze = Shtyj
 shortcuts-action-move-to = Zhvendos te
+shortcuts-action-label = Shto një etiketë
 shortcuts-action-trash = Hidh në kosh
 shortcuts-action-report-spam = Raporto si spam
 shortcuts-action-find-from = Gjej postën nga dërguesi

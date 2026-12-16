@@ -34,6 +34,7 @@ shortcuts-action-mark-unread = 已讀或未讀
 shortcuts-action-toggle-star = 加上星號
 shortcuts-action-snooze = 延後
 shortcuts-action-move-to = 移到
+shortcuts-action-label = 加上標籤
 shortcuts-action-trash = 移到垃圾桶
 shortcuts-action-report-spam = 回報垃圾郵件
 shortcuts-action-find-from = 尋找寄件者的郵件

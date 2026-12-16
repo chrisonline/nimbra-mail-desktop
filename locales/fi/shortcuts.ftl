@@ -34,6 +34,7 @@ shortcuts-action-mark-unread = Luettu tai lukematon
 shortcuts-action-toggle-star = Tähti
 shortcuts-action-snooze = Torkuta
 shortcuts-action-move-to = Siirrä
+shortcuts-action-label = Lisää tunniste
 shortcuts-action-trash = Siirrä roskakoriin
 shortcuts-action-report-spam = Ilmoita roskapostiksi
 shortcuts-action-find-from = Etsi lähettäjän viestit

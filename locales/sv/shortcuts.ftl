@@ -34,6 +34,7 @@ shortcuts-action-mark-unread = Läst eller oläst
 shortcuts-action-toggle-star = Stjärnmärk
 shortcuts-action-snooze = Snooza
 shortcuts-action-move-to = Flytta till
+shortcuts-action-label = Lägg till en etikett
 shortcuts-action-trash = Flytta till papperskorgen
 shortcuts-action-report-spam = Rapportera som skräppost
 shortcuts-action-find-from = Hitta mejl från avsändaren

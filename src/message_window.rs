@@ -400,7 +400,7 @@ impl Render for MessageWindow {
                 n.settings.load_images || self.images_loaded,
                 crate::webview::zoom_for(n.settings.reader_text),
                 n.folds_moving(),
-                n.has_folders(&self.account),
+                n.only_folders(&self.account),
             )
         };
         let t = Theme::of(dark);
@@ -608,7 +608,11 @@ impl Render for MessageWindow {
                         .relative()
                         .child(menus::anchor_for(&anchors, Menu::Labels))
                         .press(&t)
-                        .tooltip(tip(t.dark, t!("reading-add-label"), ""))
+                        .tooltip(tip(
+                            t.dark,
+                            t!("reading-add-label"),
+                            crate::shortcuts::label("label"),
+                        ))
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.on_thread(window, cx, |n, window, cx| {
                                 n.toggle_menu(Menu::Labels, window, cx)
@@ -834,6 +838,15 @@ impl Render for MessageWindow {
             .on_action(cx.listener(|this, _: &MoveTo, window, cx| {
                 this.on_thread(window, cx, |n, window, cx| {
                     n.toggle_menu(Menu::MoveTo, window, cx)
+                })
+            }))
+            // L: the Label menu, under its button, where the mail has labels.
+            .on_action(cx.listener(|this, _: &AddLabel, window, cx| {
+                if this.owner.read(cx).only_folders(&this.account) {
+                    return;
+                }
+                this.on_thread(window, cx, |n, window, cx| {
+                    n.toggle_menu(Menu::Labels, window, cx)
                 })
             }))
             // Z, ⌘Z and Edit › Undo, as in the main window: a reply discarded here comes back

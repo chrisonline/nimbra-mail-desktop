@@ -628,10 +628,16 @@ impl Nimbra {
     }
 
     /// They are in one account that keeps folders, where a label would only move them, as
-    /// Move to does: no Label button for them.
+    /// Move to does: no Label button for them (`only_folders`).
     pub(super) fn targets_in_folders(&self) -> bool {
         self.targets_account()
-            .is_some_and(|account| self.has_folders(&account))
+            .is_some_and(|account| self.only_folders(&account))
+    }
+
+    /// `account` keeps folders and no labels. Not Proton Mail Bridge's
+    /// (`keyboard::on_bridge`), which has labels beside its folders.
+    pub(super) fn only_folders(&self, account: &str) -> bool {
+        self.has_folders(account) && !keyboard::on_bridge(self.labels_of(account))
     }
 
     /// The first of them, which a row shows as its tag: not the label whose mailbox is

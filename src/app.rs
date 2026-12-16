@@ -182,6 +182,8 @@ actions!(
         TogglePalette,
         OpenSnooze,
         MoveTo,
+        /// L: the tag button's menu of labels.
+        AddLabel,
         Dismiss,
         Confirm,
         ToggleTheme,
@@ -4714,6 +4716,13 @@ impl Nimbra {
             .on_action(cx.listener(|this, _: &MoveTo, _, cx| {
                 if !this.palette && this.aim(cx) {
                     this.open_palette(palette::PaletteMode::Move, cx);
+                }
+            }))
+            // L: the tag button's menu, where the mail has labels (not on a server of folders
+            // only, `targets_in_folders`).
+            .on_action(cx.listener(|this, _: &AddLabel, window, cx| {
+                if !this.palette && this.aim(cx) && !this.targets_in_folders() {
+                    this.toggle_menu(Menu::Labels, window, cx);
                 }
             }))
             // Menu items grey out when they would do nothing (`MenuState`).

@@ -34,6 +34,7 @@ shortcuts-action-mark-unread = Прочитано или нет
 shortcuts-action-toggle-star = Пометить
 shortcuts-action-snooze = Отложить
 shortcuts-action-move-to = Переместить
+shortcuts-action-label = Добавить ярлык
 shortcuts-action-trash = Переместить в корзину
 shortcuts-action-report-spam = Сообщить о спаме
 shortcuts-action-find-from = Найти письма отправителя

@@ -34,6 +34,7 @@ shortcuts-action-mark-unread = Lida ou não lida
 shortcuts-action-toggle-star = Estrela
 shortcuts-action-snooze = Adiar
 shortcuts-action-move-to = Mover para
+shortcuts-action-label = Adicionar marcador
 shortcuts-action-trash = Mover para a Lixeira
 shortcuts-action-report-spam = Denunciar spam
 shortcuts-action-find-from = Encontrar e-mails do remetente

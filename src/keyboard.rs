@@ -771,7 +771,7 @@ pub const SHORTCUT_TABS: &[(&str, &[Shortcut])] = &[
         &[
             (&[a("mark-done")], "keyboard-mark-done"),
             (&[a("snooze")], "keyboard-snooze"),
-            (&[a("move-to")], "keyboard-move-to"),
+            (&[a("move-to"), w("/"), a("label")], "keyboard-move-to"),
             (
                 &[a("toggle-star"), w("/"), a("mark-unread")],
                 "keyboard-star",
