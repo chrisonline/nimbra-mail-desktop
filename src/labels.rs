@@ -1295,7 +1295,11 @@ impl Nimbra {
                     }
                     if this.label_account.as_ref() != Some(&pick) {
                         this.label_account = Some(pick.clone());
-                        this.label_parent = None;
+                        // At the top, or on Proton Mail Bridge (which has no top) in its
+                        // Folders, as a new one from its sidebar starts.
+                        this.label_parent = this
+                            .sheet_on_proton()
+                            .then(|| keyboard::Proton::Folders.holder().to_string());
                         this.label_picking = false;
                         cx.notify();
                     }
@@ -1566,6 +1570,7 @@ impl Nimbra {
             rows.extend(
                 nest_choices(labels, editing.as_deref(), &inbox)
                     .into_iter()
+                    .filter(|(whole, _, _)| !proton || bridge_nest_ok(whole, editing.as_deref()))
                     .map(
                         |(whole, depth, own)| match keyboard::Proton::named(&whole) {
                             Some(place) if proton => (Some(whole), depth, proton_shown(place)),
@@ -2355,6 +2360,22 @@ pub(super) fn proton_shown(place: keyboard::Proton) -> String {
     .to_string()
 }
 
+/// On Proton Mail Bridge, whether the sheet can nest a label under `whole`: never under
+/// one of Bridge's labels (they do not nest), and an edited one only where it is, a folder
+/// in Folders and a label in Labels (Bridge does not turn one into the other).
+fn bridge_nest_ok(whole: &str, editing: Option<&str>) -> bool {
+    let Some((place, rest)) = in_proton(whole) else {
+        return false;
+    };
+    if place == keyboard::Proton::Labels && !rest.is_empty() {
+        return false;
+    }
+    match editing.and_then(in_proton) {
+        Some((own, _)) => own == place,
+        None => true,
+    }
+}
+
 /// Every label one can go inside, as a tree: each with its whole name, how far in it is,
 /// and its own part of the name. Not `editing` itself, nor the labels inside it. When
 /// labels are kept inside the inbox, the inbox comes first, named `inbox`, with them
@@ -2728,6 +2749,21 @@ mod blocked_tests {
         assert!(tree[1].parent);
         let open = std::collections::HashSet::new();
         assert_eq!(pick_rows(&tree, &open, "inbox").len(), 3);
+    }
+
+    #[test]
+    fn on_proton_bridge_labels_do_not_nest_and_keep_their_place() {
+        // A new one: in Folders or any folder, or in Labels, never inside a label.
+        assert!(bridge_nest_ok("Folders", None));
+        assert!(bridge_nest_ok("Folders/Work", None));
+        assert!(bridge_nest_ok("Labels", None));
+        assert!(!bridge_nest_ok("Labels/Todo", None));
+        assert!(!bridge_nest_ok("All Mail", None));
+        // An edited folder stays among the folders, and a label in Labels.
+        assert!(bridge_nest_ok("Folders/Work", Some("Folders/Plans")));
+        assert!(!bridge_nest_ok("Labels", Some("Folders/Plans")));
+        assert!(bridge_nest_ok("Labels", Some("Labels/Todo")));
+        assert!(!bridge_nest_ok("Folders", Some("Labels/Todo")));
     }
 
     #[test]
