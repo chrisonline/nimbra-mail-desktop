@@ -13,7 +13,7 @@ rust-version = "1.100"
 # `scripts/local-core.sh on` (a gitignored Cargo patch; see docs/development.md).
 # For now nimbra-mail/core#206's branch (Label::proton), until a release has it: then back
 # to its tag here and below.
-nimbra-core = { git = "https://github.com/chrisonline/nimbra-mail-core", rev = "fae40649d057025bdd31e79c9204313fd3636fd6" }
+nimbra-core = { git = "https://github.com/chrisonline/nimbra-mail-core", rev = "dfeb6500763f6c202c265d5e7f0e89a9723df29e" }
 anyhow = "1.0.105"
 base64 = "0.23"
 # With month and day names in each language Nimbra speaks, for dates off macOS (`when.rs`).
@@ -70,7 +70,7 @@ rmcp = { version = "~3.15", default-features = false, features = ["client", "ser
 # Reads the translations' syntax, to check every language's messages against English's.
 fluent-syntax = "0.12"
 # The same engine with its test helpers (temporary stores), for the app's own tests.
-nimbra-core = { git = "https://github.com/chrisonline/nimbra-mail-core", rev = "fae40649d057025bdd31e79c9204313fd3636fd6", features = ["test-support"] }
+nimbra-core = { git = "https://github.com/chrisonline/nimbra-mail-core", rev = "dfeb6500763f6c202c265d5e7f0e89a9723df29e", features = ["test-support"] }
 # GPUI's test app and windows (`TestAppContext`), to drive the app's views in tests.
 gpui = { version = "0.3.0", default-features = false, features = ["test-support"] }
 
