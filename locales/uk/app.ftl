@@ -121,6 +121,7 @@ app-delete-label-title = Видалити «{ $name }»?
 app-delete-folder-body = Це папка на сервері цього облікового запису: її буде видалено разом із поштою в ній.
 app-delete-label-body = Мітку буде вилучено з Gmail. Листи з нею залишаться там, де є.
 app-delete-proton-label-body = Мітку буде вилучено з Proton Mail. Листи з нею залишаться там, де є.
+app-delete-proton-folder-body = Папку буде вилучено з Proton Mail. Листи в ній залишаться в «Усій пошті».
 app-delete-folder = Видалити папку
 app-delete-label = Видалити мітку
 # { $n } is how many accounts have the label.

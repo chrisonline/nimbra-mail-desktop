@@ -119,6 +119,7 @@ app-delete-label-title = „{ $name }“ löschen?
 app-delete-folder-body = Das ist ein Ordner auf dem Server dieses Kontos: Er wird mit den E-Mails darin gelöscht.
 app-delete-label-body = Das Label wird aus Gmail entfernt. Die E-Mails damit bleiben, wo sie sind.
 app-delete-proton-label-body = Das Label wird aus Proton Mail entfernt. Die E-Mails damit bleiben, wo sie sind.
+app-delete-proton-folder-body = Der Ordner wird aus Proton Mail entfernt. Die E-Mails darin bleiben in „Alle E-Mails“.
 app-delete-folder = Ordner löschen
 app-delete-label = Label löschen
 # { $n } is how many accounts have the label.

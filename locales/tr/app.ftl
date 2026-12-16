@@ -119,6 +119,7 @@ app-delete-label-title = “{ $name }” silinsin mi?
 app-delete-folder-body = Bu, hesabın sunucusundaki bir klasör: içindeki postalarla birlikte silinir.
 app-delete-label-body = Etiket Gmail’den kaldırılır. Etiketin olduğu postalar yerinde kalır.
 app-delete-proton-label-body = Etiket Proton Mail’den kaldırılır. Etiketin olduğu postalar yerinde kalır.
+app-delete-proton-folder-body = Klasör Proton Mail’den kaldırılır. İçindeki postalar “Tüm Postalar”da kalır.
 app-delete-folder = Klasörü sil
 app-delete-label = Etiketi sil
 # { $n } is how many accounts have the label.

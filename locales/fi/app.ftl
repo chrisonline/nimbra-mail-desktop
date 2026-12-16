@@ -119,6 +119,7 @@ app-delete-label-title = Poistetaanko ”{ $name }”?
 app-delete-folder-body = Se on kansio tämän tilin palvelimella: se poistetaan sisältämineen viesteineen.
 app-delete-label-body = Tunniste poistetaan Gmailista. Viestit, joissa se oli, pysyvät paikallaan.
 app-delete-proton-label-body = Tunniste poistetaan Proton Mailista. Viestit, joissa se oli, pysyvät paikallaan.
+app-delete-proton-folder-body = Kansio poistetaan Proton Mailista. Sen viestit jäävät kansioon ”Kaikki viestit”.
 app-delete-folder = Poista kansio
 app-delete-label = Poista tunniste
 # { $n } is how many accounts have the label.

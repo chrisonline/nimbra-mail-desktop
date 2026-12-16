@@ -119,6 +119,7 @@ app-delete-label-title = 要刪除「{ $name }」嗎？
 app-delete-folder-body = 這是此帳號伺服器上的資料夾：它會連同其中的郵件一起刪除。
 app-delete-label-body = 此標籤會從 Gmail 移除。原本套用此標籤的郵件會保留在原處。
 app-delete-proton-label-body = 此標籤會從 Proton Mail 移除。原本套用此標籤的郵件會保留在原處。
+app-delete-proton-folder-body = 此資料夾會從 Proton Mail 移除。其中的郵件會保留在「所有郵件」中。
 app-delete-folder = 刪除資料夾
 app-delete-label = 刪除標籤
 # { $n } is how many accounts have the label.

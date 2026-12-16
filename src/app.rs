@@ -2767,10 +2767,17 @@ impl Nimbra {
                     .iter()
                     .position(|l| l.id == *id)
                     .is_some_and(|index| self.proton_tag(View::Label(index)));
+                // One of its folders: Proton keeps the mail in it, in All Mail.
+                let proton_folder = self
+                    .labels
+                    .iter()
+                    .any(|l| l.id == *id && l.proton == Some(crate::keyboard::Proton::Folders));
                 (
                     t!("app-delete-label-title", name = short(name, 30)),
                     if tag {
                         t!("app-delete-proton-label-body")
+                    } else if proton_folder {
+                        t!("app-delete-proton-folder-body")
                     } else if self.folders_hold_mail(&self.account_id) {
                         t!("app-delete-folder-body")
                     } else {

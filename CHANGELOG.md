@@ -4,7 +4,7 @@
 
 ### New
 - **Summaries and translations in a message window.** ⌘J (Ctrl+J), Translate and the ⋯ menu's writing help now work in a conversation opened in its own window, with the answer shown there under the subject.
-- **Proton Mail folders and labels, apart.** With Proton Mail Bridge, folders are listed under Folders and labels in a Labels section of their own, without Bridge's "Folders/" and "Labels/" in their names. Labels go on mail as they do on Gmail, with the tag button or the new L key, and leave it in its folder; deleting a label leaves its mail where it is. Thanks, [chrisonline](https://github.com/chrisonline).
+- **Proton Mail folders and labels, apart.** With Proton Mail Bridge, folders are listed under Folders and labels in a Labels section of their own, without Bridge's "Folders/" and "Labels/" in their names. Labels go on mail as they do on Gmail, with the tag button or the new L key, and leave it in its folder; deleting a label leaves its mail where it is, and deleting a folder keeps its mail in All Mail. Thanks, [chrisonline](https://github.com/chrisonline).
 
 ### Changed
 - **A clearer notice before mail goes to a model.** The one-time question before a conversation or a draft is sent to your provider now sits in its own panel, and its buttons stack across the card when it is too narrow for them.

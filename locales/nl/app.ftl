@@ -119,6 +119,7 @@ app-delete-label-title = “{ $name }” verwijderen?
 app-delete-folder-body = Het is een map op de server van dit account: hij wordt verwijderd met de e-mail erin.
 app-delete-label-body = Het label wordt uit Gmail verwijderd. De e-mail met dit label blijft waar die is.
 app-delete-proton-label-body = Het label wordt uit Proton Mail verwijderd. De e-mail met dit label blijft waar die is.
+app-delete-proton-folder-body = De map wordt uit Proton Mail verwijderd. De e-mail erin blijft in “Alle e-mail”.
 app-delete-folder = Verwijder map
 app-delete-label = Verwijder label
 # { $n } is how many accounts have the label.
