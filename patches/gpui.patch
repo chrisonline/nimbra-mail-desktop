@@ -2642,7 +2642,7 @@ index e8cd2a7f2111728199cc9774d89e53e2b640a3b2..4acce817a900e043cb41559c6eb50859
  
          let start = std::time::Instant::now();
 diff --git a/third_party/gpui/gpui_platform_windows/src/window.rs b/third_party/gpui/gpui_platform_windows/src/window.rs
-index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..223cd1c4b8d7f77afd3f8a57c530d1a7a72b87da 100644
+index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..5e2198e8f71ec8117ecebab9ad4dc9164626dfaf 100644
 --- a/third_party/gpui/gpui_platform_windows/src/window.rs
 +++ b/third_party/gpui/gpui_platform_windows/src/window.rs
 @@ -147,7 +147,10 @@ impl WindowsWindowState {
@@ -2673,15 +2673,26 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..223cd1c4b8d7f77afd3f8a57c530d1a7
              dwexstyle |= WS_EX_NOREDIRECTIONBITMAP;
          }
  
-@@ -583,6 +593,7 @@ impl WindowsWindow {
+@@ -583,10 +593,16 @@ impl WindowsWindow {
          configure_dwm_dark_mode(hwnd, appearance);
          if params.kind == WindowKind::PopUp {
              hide_dwm_border(hwnd, windows_build_number);
 +            plain_pop_up(hwnd);
          }
          this.state.border_offset.update(hwnd)?;
-         let placement =
-@@ -944,6 +955,11 @@ impl PlatformWindow for WindowsWindow {
+-        let placement =
+-            retrieve_window_placement(hwnd, display, params.bounds, &this.state.border_offset)?;
++        let placement = retrieve_window_placement(
++            hwnd,
++            display,
++            params.bounds,
++            params.kind == WindowKind::PopUp,
++            &this.state.border_offset,
++        )?;
+         if params.show {
+             let mut placement = placement;
+             if !params.focus {
+@@ -944,6 +960,11 @@ impl PlatformWindow for WindowsWindow {
              WindowBackgroundAppearance::Opaque => {
                  set_window_composition_attribute(hwnd, build_number, None, 0);
              }
@@ -2693,7 +2704,27 @@ index 24677fa7ab6ddd7cb18961c07cbbea0a0000b2cb..223cd1c4b8d7f77afd3f8a57c530d1a7
              WindowBackgroundAppearance::Transparent => {
                  set_window_composition_attribute(hwnd, build_number, None, 2);
              }
-@@ -1651,6 +1667,35 @@ fn dwm_set_window_composition_attribute(hwnd: HWND, windows_build_number: u32, b
+@@ -1605,6 +1626,7 @@ fn retrieve_window_placement(
+     hwnd: HWND,
+     display: WindowsDisplay,
+     initial_bounds: Bounds<Pixels>,
++    exact: bool,
+     border_offset: &WindowBorderOffset,
+ ) -> Result<WINDOWPLACEMENT> {
+     let mut placement = WINDOWPLACEMENT {
+@@ -1613,7 +1635,10 @@ fn retrieve_window_placement(
+     };
+     unsafe { GetWindowPlacement(hwnd, &mut placement)? };
+     // the bounds may be not inside the display
+-    let bounds = if display.check_given_bounds(initial_bounds) {
++    // Nimbra: a pop-up (`exact`) opens where it is asked, even partly off the screen. The
++    // default bounds are for a saved window whose monitor has gone: given to the Undo pill
++    // of a main window reaching below the screen, they made it a card the size of the screen.
++    let bounds = if exact || display.check_given_bounds(initial_bounds) {
+         initial_bounds
+     } else {
+         display.default_bounds()
+@@ -1651,6 +1676,35 @@ fn dwm_set_window_composition_attribute(hwnd: HWND, windows_build_number: u32, b
      }
  }
  

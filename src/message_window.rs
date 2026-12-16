@@ -743,9 +743,12 @@ impl Render for MessageWindow {
                     .into_any_element(),
                 );
             }
-            let content = self
-                .owner
-                .update(cx, |n, cx| n.conversation(&t, &conversation, under, cx));
+            // The writing help's card asked for here, as the main window's reader has it.
+            let here = Some(window.window_handle());
+            let content = self.owner.update(cx, |n, cx| {
+                under.splice(0..0, n.ai_card_view(&t, &m, here, cx));
+                n.conversation(&t, &conversation, under, cx)
+            });
             div()
                 .id("message-window-scroll")
                 .flex_1()
@@ -831,6 +834,20 @@ impl Render for MessageWindow {
                     n.remove_thread(row, change, cx);
                     true
                 })
+            }))
+            // ⌘J and the palette's writing help: its card shows here, for this thread.
+            .on_action(cx.listener(|this, _: &AiSummarize, window, cx| {
+                this.on_thread(window, cx, |n, window, cx| {
+                    n.ai_summarize(Some(window.window_handle()), cx)
+                })
+            }))
+            .on_action(cx.listener(|this, _: &AiTranslateMessage, window, cx| {
+                this.on_thread(window, cx, |n, window, cx| {
+                    n.ai_translate_message(Some(window.window_handle()), cx)
+                })
+            }))
+            .on_action(cx.listener(|this, _: &AiTranslateTo, window, cx| {
+                this.on_thread(window, cx, |n, window, cx| n.ai_translate_menu(window, cx))
             }))
             // H, and Message › Snooze… in the menu bar, while this window is key.
             .on_action(cx.listener(|this, _: &OpenSnooze, window, cx| this.snooze(window, cx)))

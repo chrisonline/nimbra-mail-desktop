@@ -1,5 +1,6 @@
 //! Writing help in the reader: a summary of the open conversation, or its newest message in
-//! the app's language, on a card under the subject where the Brief sits (`reading.rs`).
+//! the app's language, on a card under the subject where the Brief sits (`reading.rs`), in
+//! the main window or in a message window of its own (`message_window.rs`), whichever asked.
 //! The request runs on the AI's own thread (`crate::ai`); its text comes back here as it
 //! streams. The card is the thread's while its newest message stays the same: another
 //! thread, or a new message, and it no longer shows.
@@ -36,35 +37,55 @@ pub(super) enum CardState {
 }
 
 pub(super) struct AiCard {
+    /// The message window it shows in, or none for the main window's reader.
+    host: Option<gpui::AnyWindowHandle>,
     thread: ThreadKey,
     /// The newest message's time: a new message makes the card stale.
     newest: i64,
     kind: CardKind,
     text: String,
     state: CardState,
+    /// What it is asked about: the thread as it was when the card opened, so Again asks the
+    /// same whatever the main window shows since.
+    job: Job,
     /// Where it runs: "On this computer · qwen3.5:9b".
     source: String,
     run: u64,
 }
 
+/// The message window `window` is, or none for the main window (or any other).
+fn host_of(window: Option<gpui::AnyWindowHandle>) -> Option<gpui::AnyWindowHandle> {
+    window.filter(|w| w.downcast::<message_window::MessageWindow>().is_some())
+}
+
 impl Nimbra {
-    /// ⌘J: a summary of the open conversation, or closes the one shown.
-    pub(super) fn ai_summarize(&mut self, cx: &mut Context<Self>) {
-        self.toggle_ai_card(CardKind::Summary, cx);
+    /// ⌘J: a summary of the open conversation, or closes the one shown, in the window
+    /// `from` (the main window's reader or a message window).
+    pub(super) fn ai_summarize(
+        &mut self,
+        from: Option<gpui::AnyWindowHandle>,
+        cx: &mut Context<Self>,
+    ) {
+        self.toggle_ai_card(CardKind::Summary, host_of(from), cx);
     }
 
     /// The newest message in the language last translated into, or the app's.
-    pub(super) fn ai_translate_message(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn ai_translate_message(
+        &mut self,
+        from: Option<gpui::AnyWindowHandle>,
+        cx: &mut Context<Self>,
+    ) {
         let last = ai_settings::load().last_language;
         let language = if last.trim().is_empty() {
             crate::i18n::language().label().to_string()
         } else {
             last
         };
-        self.toggle_ai_card(CardKind::Translation(language), cx);
+        self.toggle_ai_card(CardKind::Translation(language), host_of(from), cx);
     }
 
-    /// The newest message in `language`, picked from the list or typed.
+    /// The newest message in `language`, picked from the list or typed, in the window the
+    /// list was opened in.
     pub(super) fn ai_translate_message_to(&mut self, language: String, cx: &mut Context<Self>) {
         let language = language.trim().to_string();
         if language.is_empty() {
@@ -72,7 +93,11 @@ impl Nimbra {
         }
         let last = language.clone();
         ai_settings::change(|s| s.last_language = last);
-        self.open_ai_card(CardKind::Translation(language), cx);
+        self.open_ai_card(
+            CardKind::Translation(language),
+            host_of(self.ai_menu_window),
+            cx,
+        );
     }
 
     /// The list of languages to translate the newest message into, at the reader's top
@@ -107,34 +132,38 @@ impl Nimbra {
         });
     }
 
-    /// A reader card left by another thread, or by an older newest message, goes: dropping
-    /// it stops its request.
-    pub(super) fn ai_card_follow(&mut self) {
-        if self.ai_card.is_none() {
+    /// A card the main window's reader left (another thread, or a newer message), or one
+    /// whose message window closed, goes: dropping it stops its request.
+    pub(super) fn ai_card_follow(&mut self, cx: &App) {
+        let Some(card) = self.ai_card.as_ref() else {
             return;
-        }
-        let current = self
-            .mails
-            .get(self.selected)
-            .is_some_and(|m| self.ai_card_shows(m));
+        };
+        let current = match card.host {
+            Some(host) => cx.windows().contains(&host),
+            None => self
+                .mails
+                .get(self.selected)
+                .is_some_and(|m| self.ai_card_shows(m, None)),
+        };
         if !current {
             self.ai_card = None;
         }
     }
 
-    fn toggle_ai_card(&mut self, kind: CardKind, cx: &mut Context<Self>) {
+    fn toggle_ai_card(
+        &mut self,
+        kind: CardKind,
+        host: Option<gpui::AnyWindowHandle>,
+        cx: &mut Context<Self>,
+    ) {
         let Some(mail) = self.mails.get(self.selected) else {
             return;
         };
         if !mail.loaded {
             return;
         }
-        let thread = self.thread_key(mail);
-        let newest = newest(mail);
-        let same = self
-            .ai_card
-            .as_ref()
-            .is_some_and(|c| c.thread == thread && c.newest == newest && c.kind == kind);
+        let same =
+            self.ai_card_shows(mail, host) && self.ai_card.as_ref().is_some_and(|c| c.kind == kind);
         if same
             && !matches!(
                 self.ai_card.as_ref().map(|c| &c.state),
@@ -145,11 +174,17 @@ impl Nimbra {
             cx.notify();
             return;
         }
-        self.open_ai_card(kind, cx);
+        self.open_ai_card(kind, host, cx);
     }
 
-    /// A new card of `kind` for the open conversation, run at once when it can be.
-    fn open_ai_card(&mut self, kind: CardKind, cx: &mut Context<Self>) {
+    /// A new card of `kind` for the open conversation (a message window's is made the open
+    /// one first), shown in `host`, run at once when it can be.
+    fn open_ai_card(
+        &mut self,
+        kind: CardKind,
+        host: Option<gpui::AnyWindowHandle>,
+        cx: &mut Context<Self>,
+    ) {
         let Some(mail) = self.mails.get(self.selected) else {
             return;
         };
@@ -169,37 +204,6 @@ impl Nimbra {
             CardState::Done
         };
         let asking = !matches!(state, CardState::Done);
-        self.ai_card = Some(AiCard {
-            thread,
-            newest,
-            kind,
-            text: String::new(),
-            state,
-            source: source(&settings),
-            run: 0,
-        });
-        if !asking {
-            self.run_ai_card(cx);
-        }
-        cx.notify();
-    }
-
-    /// Sends the card's request.
-    fn run_ai_card(&mut self, cx: &mut Context<Self>) {
-        let Some(mail) = self.mails.get(self.selected) else {
-            return;
-        };
-        let Some(card) = self.ai_card.as_ref() else {
-            return;
-        };
-        if card.thread != self.thread_key(mail) {
-            return;
-        }
-        let settings = ai_settings::load();
-        if let CardKind::Translation(language) = &card.kind {
-            let language = language.clone();
-            ai_settings::change(|s| s.last_language = language);
-        }
         let account = self.account_of(mail).to_string();
         let me = self
             .settings
@@ -211,8 +215,38 @@ impl Nimbra {
         let job = Job {
             thread: Some(Thread::from_row(mail)),
             me,
-            budget: settings.budget(),
             ..Default::default()
+        };
+        self.ai_card = Some(AiCard {
+            host,
+            thread,
+            newest,
+            kind,
+            text: String::new(),
+            state,
+            job,
+            source: source(&settings),
+            run: 0,
+        });
+        if !asking {
+            self.run_ai_card(cx);
+        }
+        cx.notify();
+    }
+
+    /// Sends the card's request.
+    fn run_ai_card(&mut self, cx: &mut Context<Self>) {
+        let Some(card) = self.ai_card.as_ref() else {
+            return;
+        };
+        let settings = ai_settings::load();
+        if let CardKind::Translation(language) = &card.kind {
+            let language = language.clone();
+            ai_settings::change(|s| s.last_language = language);
+        }
+        let job = Job {
+            budget: settings.budget(),
+            ..card.job.clone()
         };
         let action = match &card.kind {
             CardKind::Summary => Action::Summarize,
@@ -271,7 +305,7 @@ impl Nimbra {
         self.run_ai_card(cx);
     }
 
-    /// Closes the card (Esc), stopping its request. Whether there was one.
+    /// Closes the card, stopping its request. Whether there was one.
     pub(super) fn close_ai_card(&mut self, cx: &mut Context<Self>) -> bool {
         if self.ai_card.take().is_some() {
             cx.notify();
@@ -281,26 +315,33 @@ impl Nimbra {
         }
     }
 
+    /// Esc in the main window: closes the card its reader shows, not a message window's.
+    pub(super) fn close_reader_ai_card(&mut self, cx: &mut Context<Self>) -> bool {
+        self.ai_card.as_ref().is_some_and(|c| c.host.is_none()) && self.close_ai_card(cx)
+    }
+
     fn open_ai_settings(&mut self, cx: &mut Context<Self>) {
         self.ai_card = None;
         self.open_settings_on(Some(settings_window::Tab::Ai), None, cx);
     }
 
-    /// Whether a card shows for `m` (the thread and its newest message are the card's).
-    pub(super) fn ai_card_shows(&self, m: &Mail) -> bool {
-        self.ai_card
-            .as_ref()
-            .is_some_and(|c| c.thread == self.thread_key(m) && c.newest == newest(m))
+    /// Whether a card shows for `m` in `host` (the main window's reader for none): the
+    /// window, the thread and its newest message are the card's.
+    pub(super) fn ai_card_shows(&self, m: &Mail, host: Option<gpui::AnyWindowHandle>) -> bool {
+        self.ai_card.as_ref().is_some_and(|c| {
+            c.host == host && c.thread == self.thread_key(m) && c.newest == newest(m)
+        })
     }
 
-    /// The card for `m`, when there is one for it.
+    /// The card for `m` in `host`, when there is one for it there.
     pub(super) fn ai_card_view(
         &self,
         t: &Theme,
         m: &Mail,
+        host: Option<gpui::AnyWindowHandle>,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
-        if !self.ai_card_shows(m) {
+        if !self.ai_card_shows(m, host) {
             return None;
         }
         let card = self.ai_card.as_ref()?;
@@ -370,37 +411,24 @@ impl Nimbra {
         let body = match &card.state {
             CardState::Asking => {
                 let settings = ai_settings::load();
-                div()
-                    .flex()
-                    .flex_col()
-                    .items_start()
-                    .gap(dp(12.))
-                    .child(body_text(
-                        t!(
-                            "ai-card-notice",
-                            provider = settings_window::settings_ai::where_to(&settings)
-                        ),
-                        t.text2,
-                    ))
-                    .child(
-                        div()
-                            .flex()
-                            .gap(dp(8.))
-                            .child(
-                                button(t, ButtonKind::Primary, &t!("ai-card-continue"), None)
-                                    .id("ai-card-continue")
-                                    .on_click(
-                                        cx.listener(|this, _, _, cx| this.ai_card_continue(cx)),
-                                    ),
-                            )
-                            .child(
-                                button(t, ButtonKind::Ghost, &t!("ai-card-cancel"), None)
-                                    .id("ai-card-cancel")
-                                    .on_click(cx.listener(|this, _, _, cx| {
-                                        this.close_ai_card(cx);
-                                    })),
-                            ),
-                    )
+                consent(
+                    t,
+                    "ai-card",
+                    t!(
+                        "ai-card-notice",
+                        provider = settings_window::settings_ai::where_to(&settings)
+                    ),
+                    vec![
+                        button(t, ButtonKind::Primary, &t!("ai-card-continue"), None)
+                            .id("ai-card-continue")
+                            .on_click(cx.listener(|this, _, _, cx| this.ai_card_continue(cx))),
+                        button(t, ButtonKind::Ghost, &t!("ai-card-cancel"), None)
+                            .id("ai-card-cancel")
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.close_ai_card(cx);
+                            })),
+                    ],
+                )
             }
             CardState::Running(_) if card.text.trim().is_empty() => {
                 div().child(body_text(t!("ai-card-thinking"), t.text3))
@@ -443,6 +471,119 @@ impl Nimbra {
             .into_any_element(),
         )
     }
+}
+
+/// The one-time notice before mail leaves this computer, in the reader's card and the
+/// composer's: a lock, where it goes, and `answers` (Continue, Cancel) under the words, on
+/// a panel set into the card. The answers sit side by side at their own size, and only
+/// where that doesn't fit, one above the other across the whole width. `key` names the
+/// card, for the room its answers had when last drawn.
+pub(super) fn consent(
+    t: &Theme,
+    key: &'static str,
+    text: SharedString,
+    answers: Vec<gpui::Stateful<Div>>,
+) -> Div {
+    let accent = crate::theme::primary().0;
+    let (room, needs) = ANSWERS_ROOM
+        .with(|rooms| rooms.borrow().get(key).copied())
+        .unwrap_or((f32::INFINITY, 0.));
+    let stacked = needs > room + 0.5;
+    // Notes a width (the room, or what the answers need side by side) and draws again when
+    // it changed.
+    let note = |room: bool| {
+        gpui::canvas(
+            move |bounds, window, _| {
+                let width = from_screen(bounds.size.width);
+                let changed = ANSWERS_ROOM.with(|rooms| {
+                    let mut rooms = rooms.borrow_mut();
+                    let entry = rooms.entry(key).or_insert((f32::INFINITY, 0.));
+                    let slot = if room { &mut entry.0 } else { &mut entry.1 };
+                    let changed = (*slot - width).abs() > 0.5;
+                    *slot = width;
+                    changed
+                });
+                if changed {
+                    window.refresh();
+                }
+            },
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .inset_0()
+    };
+    let answers = if stacked {
+        div().w_full().flex().flex_col().gap(dp(8.)).children(
+            answers
+                .into_iter()
+                .map(|answer| answer.w_full().justify_center()),
+        )
+    } else {
+        // At their own width, measured for when the room gets smaller.
+        div()
+            .relative()
+            .flex()
+            .flex_none()
+            .gap(dp(8.))
+            .children(answers)
+            .child(note(false))
+    };
+    div()
+        .flex()
+        .gap(dp(12.))
+        .p(dp(14.))
+        .rounded(dp(10.))
+        .bg(t.surface)
+        .border_1()
+        .border_color(t.border)
+        .child(
+            div()
+                .flex()
+                .flex_none()
+                .items_center()
+                .justify_center()
+                .size(dp(32.))
+                .rounded(dp(8.))
+                .bg(c(accent, 0.14))
+                .child(icon("lock", 16., c(accent, 1.))),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_w(dp(0.))
+                .gap(dp(12.))
+                // As tall as the badge on one line, so a short notice sits level with it.
+                .child(
+                    div()
+                        .min_h(dp(32.))
+                        .flex()
+                        .items_center()
+                        .text_size(dp(14.))
+                        .line_height(dp(22.))
+                        .text_color(t.text2)
+                        // Its own box, so the words wrap at the panel's width.
+                        .child(div().flex_1().min_w(dp(0.)).child(text)),
+                )
+                .child(
+                    div()
+                        .relative()
+                        .flex()
+                        .flex_col()
+                        // Side by side at their own width, not stretched to the room.
+                        .items_start()
+                        .child(answers)
+                        .child(note(true)),
+                ),
+        )
+}
+
+thread_local! {
+    /// Each notice's room for its answers, and the width they take side by side, as last
+    /// drawn (`consent`).
+    static ANSWERS_ROOM: std::cell::RefCell<HashMap<&'static str, (f32, f32)>> =
+        Default::default();
 }
 
 /// The answer as plain text: each line its own, more room between paragraphs.

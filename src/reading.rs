@@ -2531,13 +2531,13 @@ impl Nimbra {
                     .into_any_element(),
             );
             // The writing help's card takes the Brief's place while it shows.
-            if !self.ai_card_shows(m) && !m.brief.is_empty() {
+            if !self.ai_card_shows(m, None) && !m.brief.is_empty() {
                 under.push(self.brief(t, m).into_any_element());
             }
         }
         // The writing help's card, in either view: an email in its own formatting has it
         // over its first message as the reader has it under the subject.
-        if let Some(card) = self.ai_card_view(t, m, cx) {
+        if let Some(card) = self.ai_card_view(t, m, None, cx) {
             under.push(card);
         }
         // In its own formatting, with remote images held back: the button that loads them

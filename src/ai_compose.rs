@@ -859,42 +859,31 @@ impl Nimbra {
             }
             ReviewState::Notice => {
                 let settings = ai_settings::load();
-                div()
-                    .flex()
-                    .flex_col()
-                    .items_start()
-                    .gap(dp(10.))
-                    .child(words(
-                        t!(
-                            "ai-review-notice",
-                            provider = settings_window::settings_ai::where_to(&settings)
-                        ),
-                        t.text2,
-                    ))
-                    .child(
-                        row()
-                            .child(
-                                small(
-                                    "ai-review-continue",
-                                    ButtonKind::Primary,
-                                    t!("ai-card-continue"),
-                                )
-                                .on_click(cx.listener(|this, _, _, cx| this.review_continue(cx))),
-                            )
-                            .child(
-                                small(
-                                    "ai-review-notice-cancel",
-                                    ButtonKind::Ghost,
-                                    t!("ai-card-cancel"),
-                                )
-                                .on_click(cx.listener(
-                                    |this, _, _, cx| {
-                                        this.review_discard(cx);
-                                    },
-                                )),
-                            ),
-                    )
-                    .into_any_element()
+                super::ai_ui::consent(
+                    t,
+                    "ai-review",
+                    t!(
+                        "ai-review-notice",
+                        provider = settings_window::settings_ai::where_to(&settings)
+                    ),
+                    vec![
+                        small(
+                            "ai-review-continue",
+                            ButtonKind::Primary,
+                            t!("ai-card-continue"),
+                        )
+                        .on_click(cx.listener(|this, _, _, cx| this.review_continue(cx))),
+                        small(
+                            "ai-review-notice-cancel",
+                            ButtonKind::Ghost,
+                            t!("ai-card-cancel"),
+                        )
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.review_discard(cx);
+                        })),
+                    ],
+                )
+                .into_any_element()
             }
             ReviewState::Running(_) | ReviewState::Done | ReviewState::Failed(_) => {
                 let failed = match &card.state {

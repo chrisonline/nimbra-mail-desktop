@@ -4188,7 +4188,7 @@ impl Render for Nimbra {
         // How long frames take, with `NIMBRA_FRAMES=1` (`frames.rs`).
         crate::frames::begin();
         // A reader card left behind by another thread or a new message stops its request.
-        self.ai_card_follow();
+        self.ai_card_follow(cx);
         // The main window's own composer (`desk.rs`), whichever window has the keyboard.
         let main = self.on_desk(None, cx, |this, cx| this.render_main(window, cx));
         // A dragged card lands or flies back over everything once let go (`glide.rs`).
@@ -4493,7 +4493,7 @@ impl Nimbra {
             };
             let ready = Toast::new(&ready, room, window.text_system());
             UpdatePlace {
-                frame: self.popup_frame(window.bounds()),
+                frame: self.popup_frame(window.bounds(), cx),
                 dark: self.dark,
                 size: (ready.width, ready.height),
             }
@@ -4690,10 +4690,12 @@ impl Nimbra {
                     this.find_related(this.selected, finder::Related::Subject, cx)
                 }
             }))
-            .on_action(cx.listener(|this, _: &AiSummarize, _, cx| this.ai_summarize(cx)))
-            .on_action(
-                cx.listener(|this, _: &AiTranslateMessage, _, cx| this.ai_translate_message(cx)),
-            )
+            .on_action(cx.listener(|this, _: &AiSummarize, window, cx| {
+                this.ai_summarize(Some(window.window_handle()), cx)
+            }))
+            .on_action(cx.listener(|this, _: &AiTranslateMessage, window, cx| {
+                this.ai_translate_message(Some(window.window_handle()), cx)
+            }))
             .on_action(
                 cx.listener(|this, _: &AiTranslateTo, window, cx| {
                     this.ai_translate_menu(window, cx)
@@ -4805,7 +4807,7 @@ impl Nimbra {
                     this.close_finder(cx);
                 } else if this.confirm.take().is_some() {
                     cx.notify();
-                } else if this.compose.is_none() && this.close_ai_card(cx) {
+                } else if this.compose.is_none() && this.close_reader_ai_card(cx) {
                 } else if this.new_label.is_some() {
                     this.close_new_label(cx);
                 } else if this.account_sheet_over_main() {

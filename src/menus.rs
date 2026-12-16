@@ -2409,8 +2409,19 @@ impl Nimbra {
                                     .unwrap_or(false)
                             } else {
                                 own.update(cx, |_, window, cx| {
-                                    this.update(cx, |this, cx| this.key_down(key, window, cx))
-                                        .unwrap_or(false)
+                                    let taken = this
+                                        .update(cx, |this, cx| this.key_down(key, window, cx))
+                                        .unwrap_or(false);
+                                    // A search takes what is typed wherever it lands: on a
+                                    // Mac the window it opened from can keep the keyboard
+                                    // (the ⋯ menu closing as it opens hands it back).
+                                    taken
+                                        || (this
+                                            .read_with(cx, |this, _| this.picker.is_some())
+                                            .unwrap_or(false)
+                                            && !key.modifiers.control
+                                            && !key.modifiers.platform
+                                            && window.dispatch_keystroke(key.clone(), cx))
                                 })
                                 .unwrap_or(false)
                             };
@@ -2769,7 +2780,7 @@ impl Nimbra {
                 Some(MoreAction::OpenInGmail) => self.open_in_gmail(cx),
                 Some(MoreAction::Spam) => self.remove_selected(mail::Change::Spam, cx),
                 Some(MoreAction::Block) => self.toggle_block(cx),
-                Some(MoreAction::AiSummarize) => self.ai_summarize(cx),
+                Some(MoreAction::AiSummarize) => self.ai_summarize(self.more_from, cx),
                 Some(MoreAction::AiTranslate) => self.ai_translate_menu_from_more(cx),
                 None => {}
             },
@@ -3007,7 +3018,7 @@ impl Nimbra {
         // On the display of the window it is placed by: a message window may be on another
         // screen than the main one.
         let Some((frame, display)) =
-            over.or_else(|| self.frame.map(|f| (self.popup_frame(f), self.display)))
+            over.or_else(|| self.frame.map(|f| (self.popup_frame(f, cx), self.display)))
         else {
             return;
         };
@@ -3102,7 +3113,8 @@ impl Nimbra {
         }
         // The time to read it counts only while it is on screen.
         self.notice_gen += 1;
-        let (Some(toast), Some(frame)) = (toast, self.frame.map(|f| self.popup_frame(f))) else {
+        let (Some(toast), Some(frame)) = (toast, self.frame.map(|f| self.popup_frame(f, cx)))
+        else {
             return;
         };
         let (width, height) = (toast.width, toast.height);
@@ -3214,19 +3226,35 @@ impl Nimbra {
     }
 
     /// The part of the main window (`frame`) the bottom popups centre in: the mail, right
-    /// of the sidebar while it is fixed; the whole window while it hides.
+    /// of the sidebar while it is fixed; the whole window while it hides. Only what is on
+    /// the screen, above the taskbar, on Windows: a window reaching past the bottom of a
+    /// small screen would have put them out of sight.
     pub(super) fn popup_frame(
         &self,
         frame: gpui::Bounds<gpui::Pixels>,
+        cx: &App,
     ) -> gpui::Bounds<gpui::Pixels> {
-        if !self.sidebar_open {
+        let frame = if self.sidebar_open {
+            let side = to_screen(self.side_w());
+            gpui::Bounds::new(
+                gpui::point(frame.origin.x + side, frame.origin.y),
+                gpui::size(frame.size.width - side, frame.size.height),
+            )
+        } else {
+            frame
+        };
+        if !cfg!(target_os = "windows") {
             return frame;
         }
-        let side = to_screen(self.side_w());
-        gpui::Bounds::new(
-            gpui::point(frame.origin.x + side, frame.origin.y),
-            gpui::size(frame.size.width - side, frame.size.height),
-        )
+        // GPUI's display bounds are true screen places only on Windows.
+        let screen = self
+            .display
+            .and_then(|id| cx.find_display(id))
+            .map(|display| display.visible_bounds());
+        match screen.map(|screen| frame.intersect(&screen)) {
+            Some(seen) if seen.size.width > gpui::px(0.) && seen.size.height > gpui::px(0.) => seen,
+            _ => frame,
+        }
     }
 
     /// Shows `progress` in its window at the bottom of the main window (`placed`: its frame

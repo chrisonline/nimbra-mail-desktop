@@ -1,5 +1,17 @@
 # Nimbra changelog
 
+## [Unreleased]
+
+### New
+- **Summaries and translations in a message window.** ⌘J (Ctrl+J), Translate and the ⋯ menu's writing help now work in a conversation opened in its own window, with the answer shown there under the subject.
+
+### Changed
+- **A clearer notice before mail goes to a model.** The one-time question before a conversation or a draft is sent to your provider now sits in its own panel, and its buttons stack across the card when it is too narrow for them.
+
+### Fixed
+- **Typing in Translate to… on the Mac and Windows.** The language search opened from the ⋯ menu now takes what you type.
+- **Notices stay their size on a small Windows screen.** When Nimbra's window reached below the bottom of the screen, the Undo pill and other notices could grow to fill the whole window. They now keep their size and sit just above the taskbar.
+
 ## [0.1.67] - 2026-12-16
 
 ### New
