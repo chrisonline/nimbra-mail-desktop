@@ -44,6 +44,8 @@ labels-color-kept-partly = Gmail e ruan ngjyrën e saj; llogaritë e tjera e rua
 labels-nest-under = Vendos brenda
 labels-no-parent-folder = Pa dosje mëmë
 labels-no-parent-label = Pa etiketë mëmë
+labels-proton-folders = Dosjet
+labels-proton-labels = Etiketat
 
 ## Notices after making or applying a label. { $name } is the label's name.
 

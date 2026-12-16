@@ -44,6 +44,8 @@ labels-color-kept-partly = Το Gmail κρατά το χρώμα της· οι �
 labels-nest-under = Μέσα σε
 labels-no-parent-folder = Χωρίς γονικό φάκελο
 labels-no-parent-label = Χωρίς γονική ετικέτα
+labels-proton-folders = Φάκελοι
+labels-proton-labels = Ετικέτες
 
 ## Notices after making or applying a label. { $name } is the label's name.
 

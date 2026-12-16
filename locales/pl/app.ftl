@@ -124,6 +124,7 @@ app-empty-bin = { $bin ->
 app-delete-label-title = Usunąć „{ $name }”?
 app-delete-folder-body = To folder na serwerze tego konta: zostanie usunięty razem z pocztą, która w nim jest.
 app-delete-label-body = Etykieta zostanie usunięta z Gmaila. Poczta, na której była, zostanie tam, gdzie jest.
+app-delete-proton-label-body = Etykieta zostanie usunięta z Proton Maila. Poczta, na której była, zostanie tam, gdzie jest.
 app-delete-folder = Usuń folder
 app-delete-label = Usuń etykietę
 # { $n } is how many accounts have the label.

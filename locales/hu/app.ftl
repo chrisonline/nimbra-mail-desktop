@@ -118,6 +118,7 @@ app-empty-bin = { $bin ->
 app-delete-label-title = Törli ezt: „{ $name }”?
 app-delete-folder-body = Ez egy mappa a fiók szerverén: a benne lévő levelekkel együtt törlődik.
 app-delete-label-body = A címke törlődik a Gmailből. A levelek, amelyeken rajta volt, a helyükön maradnak.
+app-delete-proton-label-body = A címke törlődik a Proton Mailből. A levelek, amelyeken rajta volt, a helyükön maradnak.
 app-delete-folder = Mappa törlése
 app-delete-label = Címke törlése
 # { $n } is how many accounts have the label.

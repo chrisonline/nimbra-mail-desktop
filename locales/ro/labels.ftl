@@ -44,6 +44,8 @@ labels-color-kept-partly = Gmail păstrează culoarea; celelalte conturi o păst
 labels-nest-under = Plasează în
 labels-no-parent-folder = Fără dosar părinte
 labels-no-parent-label = Fără etichetă părinte
+labels-proton-folders = Dosare
+labels-proton-labels = Etichete
 
 ## Notices after making or applying a label. { $name } is the label's name.
 

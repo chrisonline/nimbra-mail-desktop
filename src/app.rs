@@ -2758,19 +2758,29 @@ impl Nimbra {
                     t!("app-empty-bin", bin = bin),
                 )
             }
-            Some(Ask::DeleteLabel(_, name)) => (
-                t!("app-delete-label-title", name = short(name, 30)),
-                if self.folders_hold_mail(&self.account_id) {
-                    t!("app-delete-folder-body")
-                } else {
-                    t!("app-delete-label-body")
-                },
-                if self.shows_folders() {
-                    t!("app-delete-folder")
-                } else {
-                    t!("app-delete-label")
-                },
-            ),
+            Some(Ask::DeleteLabel(id, name)) => {
+                // One of Proton Mail Bridge's labels: the mail it is on stays in its folders.
+                let tag = self
+                    .labels
+                    .iter()
+                    .position(|l| l.id == *id)
+                    .is_some_and(|index| self.proton_tag(View::Label(index)));
+                (
+                    t!("app-delete-label-title", name = short(name, 30)),
+                    if tag {
+                        t!("app-delete-proton-label-body")
+                    } else if self.folders_hold_mail(&self.account_id) {
+                        t!("app-delete-folder-body")
+                    } else {
+                        t!("app-delete-label-body")
+                    },
+                    if self.shows_folders() && !tag {
+                        t!("app-delete-folder")
+                    } else {
+                        t!("app-delete-label")
+                    },
+                )
+            }
             Some(Ask::DeleteEveryLabel(name, accounts)) => (
                 t!("app-delete-label-title", name = short(name, 30)),
                 t!("app-delete-every-label-body", n = accounts.len()),

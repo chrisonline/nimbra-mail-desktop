@@ -118,6 +118,7 @@ app-empty-bin = { $bin ->
 app-delete-label-title = Supprimer « { $name } » ?
 app-delete-folder-body = C’est un dossier sur le serveur de ce compte : il est supprimé avec les messages qu’il contient.
 app-delete-label-body = Le libellé est retiré de Gmail. Les messages qui le portaient restent où ils sont.
+app-delete-proton-label-body = Le libellé est retiré de Proton Mail. Les messages qui le portaient restent où ils sont.
 app-delete-folder = Supprimer le dossier
 app-delete-label = Supprimer le libellé
 # { $n } is how many accounts have the label.

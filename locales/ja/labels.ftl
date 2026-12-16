@@ -44,6 +44,8 @@ labels-color-kept-partly = カラーはGmailでは保存され、ほかのアカ
 labels-nest-under = 配置先
 labels-no-parent-folder = 親フォルダなし
 labels-no-parent-label = 親ラベルなし
+labels-proton-folders = フォルダ
+labels-proton-labels = ラベル
 
 ## Notices after making or applying a label. { $name } is the label's name.
 

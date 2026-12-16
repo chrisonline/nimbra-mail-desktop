@@ -44,6 +44,8 @@ labels-color-kept-partly = Gmail s채ilytt채채 sen v채rin. Muilla tileill채 se s�
 labels-nest-under = Sijoita kohteen alle
 labels-no-parent-folder = Ei yl채kansiota
 labels-no-parent-label = Ei yl채tunnistetta
+labels-proton-folders = Kansiot
+labels-proton-labels = Tunnisteet
 
 ## Notices after making or applying a label. { $name } is the label's name.
 

@@ -44,6 +44,8 @@ labels-color-kept-partly = Gmail conserve sa couleur ; les autres comptes la co
 labels-nest-under = Imbriquer sous
 labels-no-parent-folder = Aucun dossier parent
 labels-no-parent-label = Aucun libellé parent
+labels-proton-folders = Dossiers
+labels-proton-labels = Libellés
 
 ## Notices after making or applying a label. { $name } is the label's name.
 

@@ -44,6 +44,8 @@ labels-color-kept-partly = Gmail si barvu ukládá sám; ostatní účty ji ukl�
 labels-nest-under = Vnořit pod
 labels-no-parent-folder = Bez nadřazené složky
 labels-no-parent-label = Bez nadřazeného štítku
+labels-proton-folders = Složky
+labels-proton-labels = Štítky
 
 ## Notices after making or applying a label. { $name } is the label's name.
 

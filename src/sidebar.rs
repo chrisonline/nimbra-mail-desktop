@@ -130,6 +130,37 @@ impl Nimbra {
         }
     }
 
+    /// The "+" after a labels section's title, which makes one there: in `inside`, for
+    /// Proton Mail Bridge's Labels, else where the label sheet starts it.
+    fn new_label_button(
+        &self,
+        t: &Theme,
+        id: &'static str,
+        tooltip: SharedString,
+        inside: Option<keyboard::Proton>,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let hover = t.hover;
+        div()
+            .id(id)
+            .mt(dp(10.))
+            .mr(dp(4.))
+            .flex()
+            .items_center()
+            .justify_center()
+            .size(dp(22.))
+            .rounded(dp(6.))
+            .cursor_pointer()
+            .text_color(t.text3)
+            .hover(move |s| s.bg(hover))
+            .tooltip(tip(t.dark, tooltip, ""))
+            .child("+")
+            .on_click(cx.listener(move |this, _, _, cx| {
+                let parent = inside.map(|place| place.holder().to_string());
+                this.open_label_sheet_in(LabelSheet::New { apply: false }, parent, cx)
+            }))
+    }
+
     /// A sidebar section title that folds its section away and back (remembered).
     fn section_toggle(
         &self,
@@ -257,6 +288,7 @@ impl Nimbra {
             hidden: &self.settings.sidebar_hidden,
             revealing: &self.revealing,
             scheduled: self.waiting_count() > 0,
+            proton: !every && keyboard::on_bridge(&self.labels),
         }
     }
 
@@ -272,6 +304,8 @@ impl Nimbra {
         if dragged == onto {
             return;
         }
+        // Proton Mail Bridge's labels are in the order of the account's labels.
+        let section = if section == "tags" { "labels" } else { section };
         let bar = self.sidebar_now();
         let key = bar.order_key(section);
         // Every mailbox of the section, hidden ones too, so their places are kept.
@@ -973,7 +1007,8 @@ impl Nimbra {
         let row = draggable(
             row,
             DraggedView {
-                section: "labels",
+                // Proton Mail Bridge's labels move among themselves, the rest among theirs.
+                section: if section == "tags" { "tags" } else { "labels" },
                 view,
                 look,
                 dark: t.dark,
@@ -1272,6 +1307,13 @@ impl Nimbra {
                 .into_iter()
                 .partition(|(row, ..)| holds.is_some() && row.label.inbox)
         };
+        // Proton Mail Bridge's labels, in a Labels section of their own under its folders.
+        let proton = !demo && bar.proton();
+        let (label_lines, tag_lines): (Vec<LabelLine>, Vec<LabelLine>) = label_lines
+            .into_iter()
+            .partition(|(row, ..)| !row.label.tag);
+        let tags_toggle =
+            proton.then(|| self.section_toggle(t, "tags", t!("sidebar-section-labels"), cx));
         // An open label inside the inbox keeps the Inbox row with it in a folded section.
         let inbox_kept = inbox_lines.iter().any(|(row, ..)| row.kept);
         let inbox_head = (!demo && holds.is_none() && bar.inbox_has_labels()).then(|| {
@@ -1686,34 +1728,17 @@ impl Nimbra {
                     .items_center()
                     .child(labels_toggle.flex_1())
                     .when(!demo && self.connection.is_some(), |d| {
-                        let hover = t.hover;
-                        d.child(
-                            div()
-                                .id("new-label-sidebar")
-                                .mt(dp(10.))
-                                .mr(dp(4.))
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .size(dp(22.))
-                                .rounded(dp(6.))
-                                .cursor_pointer()
-                                .text_color(t.text3)
-                                .hover(move |s| s.bg(hover))
-                                .tooltip(tip(
-                                    t.dark,
-                                    if say_folder {
-                                        t!("sidebar-new-folder")
-                                    } else {
-                                        t!("sidebar-new-label")
-                                    },
-                                    "",
-                                ))
-                                .child("+")
-                                .on_click(cx.listener(|this, _, _, cx| {
-                                    this.open_label_sheet(LabelSheet::New { apply: false }, cx)
-                                })),
-                        )
+                        d.child(self.new_label_button(
+                            t,
+                            "new-label-sidebar",
+                            if say_folder {
+                                t!("sidebar-new-folder")
+                            } else {
+                                t!("sidebar-new-label")
+                            },
+                            None,
+                            cx,
+                        ))
                     }),
             )
             .when(demo, |d| {
@@ -1795,6 +1820,27 @@ impl Nimbra {
                     .children(label_lines.into_iter().filter_map(|line| {
                         self.label_line(t, line, flat, say_folder, &cursor, "labels", cx)
                     }))
+            })
+            // Proton Mail Bridge's labels: a section of their own, under its folders.
+            .when_some(tags_toggle, |d, toggle| {
+                let flat = tag_lines.iter().all(|(row, ..)| row.label.depth == 0);
+                d.child(div().flex().items_center().child(toggle.flex_1()).when(
+                    self.connection.is_some(),
+                    |d| {
+                        d.child(self.new_label_button(
+                            t,
+                            "new-proton-label-sidebar",
+                            t!("sidebar-new-label"),
+                            Some(keyboard::Proton::Labels),
+                            cx,
+                        ))
+                    },
+                ))
+                .children(
+                    tag_lines.into_iter().filter_map(|line| {
+                        self.label_line(t, line, flat, false, &cursor, "tags", cx)
+                    }),
+                )
             })
             .child(div().flex_1());
 
@@ -2426,6 +2472,8 @@ pub(super) fn view_key_for_section(key: &str) -> usize {
         "split" => 0,
         "mailbox" => 1,
         "labels" => 2,
+        // Proton Mail Bridge's labels, under its folders.
+        "tags" => 4,
         // Its own: shared with Labels, a click on either title went astray.
         _ => 3,
     }

@@ -44,6 +44,8 @@ labels-color-kept-partly = Rengini Gmail tutar; diğer hesaplar için bu bilgisa
 labels-nest-under = Şunun altına yerleştir
 labels-no-parent-folder = Üst klasör yok
 labels-no-parent-label = Üst etiket yok
+labels-proton-folders = Klasörler
+labels-proton-labels = Etiketler
 
 ## Notices after making or applying a label. { $name } is the label's name.
 

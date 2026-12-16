@@ -44,6 +44,8 @@ labels-color-kept-partly = Gmail зберігає її колір; інші об
 labels-nest-under = Вкласти в
 labels-no-parent-folder = Без батьківської папки
 labels-no-parent-label = Без батьківської мітки
+labels-proton-folders = Папки
+labels-proton-labels = Мітки
 
 ## Notices after making or applying a label. { $name } is the label's name.
 

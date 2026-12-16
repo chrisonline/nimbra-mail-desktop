@@ -118,6 +118,7 @@ app-empty-bin = { $bin ->
 app-delete-label-title = Të fshihet “{ $name }”?
 app-delete-folder-body = Është një dosje në serverin e kësaj llogarie: fshihet bashkë me postën që ka brenda.
 app-delete-label-body = Etiketa hiqet nga Gmail. Posta ku ishte mbetet ku është.
+app-delete-proton-label-body = Etiketa hiqet nga Proton Mail. Posta ku ishte mbetet ku është.
 app-delete-folder = Fshi dosjen
 app-delete-label = Fshi etiketën
 # { $n } is how many accounts have the label.

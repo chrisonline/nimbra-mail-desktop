@@ -118,6 +118,7 @@ app-empty-bin = { $bin ->
 app-delete-label-title = Διαγραφή «{ $name }»;
 app-delete-folder-body = Είναι φάκελος στον διακομιστή αυτού του λογαριασμού: διαγράφεται μαζί με τα μηνύματα που περιέχει.
 app-delete-label-body = Η ετικέτα αφαιρείται από το Gmail. Τα μηνύματα που την είχαν μένουν εκεί που είναι.
+app-delete-proton-label-body = Η ετικέτα αφαιρείται από το Proton Mail. Τα μηνύματα που την είχαν μένουν εκεί που είναι.
 app-delete-folder = Διαγραφή φακέλου
 app-delete-label = Διαγραφή ετικέτας
 # { $n } is how many accounts have the label.

@@ -44,6 +44,8 @@ labels-color-kept-partly = Gmail salva il colore; gli altri account lo salvano s
 labels-nest-under = Nidifica in
 labels-no-parent-folder = Nessuna cartella principale
 labels-no-parent-label = Nessuna etichetta principale
+labels-proton-folders = Cartelle
+labels-proton-labels = Etichette
 
 ## Notices after making or applying a label. { $name } is the label's name.
 

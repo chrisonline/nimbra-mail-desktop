@@ -44,6 +44,8 @@ labels-color-kept-partly = O Gmail guarda a cor; as outras contas a guardam nest
 labels-nest-under = Colocar dentro de
 labels-no-parent-folder = Nenhuma pasta superior
 labels-no-parent-label = Nenhum marcador superior
+labels-proton-folders = Pastas
+labels-proton-labels = Marcadores
 
 ## Notices after making or applying a label. { $name } is the label's name.
 

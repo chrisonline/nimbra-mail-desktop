@@ -55,6 +55,8 @@ pub struct Sidebar<'a> {
     /// Something is scheduled to send (for the account shown, or under All inboxes for
     /// any): Scheduled is listed, under Snoozed.
     pub scheduled: bool,
+    /// The account shown is on Proton Mail Bridge (`on_bridge`).
+    pub proton: bool,
 }
 
 /// A label as the sidebar's tree has it (`Sidebar::label_tree`): nested labels ("Finance",
@@ -82,6 +84,9 @@ pub struct TreeLabel {
     /// Kept inside the inbox on its server ("INBOX/Work"): it sits under the Inbox row
     /// (`Sidebar::inbox_holds`), named without the inbox's part, one level in.
     pub inbox: bool,
+    /// One of Proton Mail Bridge's labels ("Labels/Todo", `Sidebar::proton`): it is in a
+    /// Labels section of its own, after the folders.
+    pub tag: bool,
 }
 
 /// A label of the tree and whether it shows (`Sidebar::label_rows`).
@@ -118,13 +123,46 @@ pub fn inbox_holder<'a>(names: impl IntoIterator<Item = &'a str>) -> Option<&'a 
     holder
 }
 
-/// A label's name as shown, `holder` from `inbox_holder` over the account's labels: one
-/// inside the inbox without the inbox's part ("Work" for "INBOX/Work"), as the sidebar has
-/// it under the Inbox row. The name the server knows it by stays the whole one.
-pub fn shown_label<'a>(name: &'a str, holder: Option<&str>) -> &'a str {
-    match holder.and(inside_inbox(name)) {
-        Some(rest) => rest,
-        None => name,
+pub use crate::mail::Proton;
+
+/// Whether an account whose labels are `labels` is on Proton Mail Bridge: the engine says
+/// which of Bridge's Folders and Labels each label is in (`mail::Label::proton`).
+pub fn on_bridge(labels: &[crate::mail::Label]) -> bool {
+    labels.iter().any(|label| label.proton.is_some())
+}
+
+/// What an account's labels are kept inside, which their names are shown without
+/// (`shown_label`).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Holders<'a> {
+    /// The inbox, as the labels spell it (`inbox_holder`).
+    pub inbox: Option<&'a str>,
+    /// Proton Mail Bridge's Folders and Labels (`on_bridge`).
+    pub proton: bool,
+}
+
+impl<'a> Holders<'a> {
+    /// Those of an account whose labels are `labels`.
+    pub fn of(labels: &'a [crate::mail::Label]) -> Holders<'a> {
+        Holders {
+            inbox: inbox_holder(labels.iter().map(|l| l.name.as_str())),
+            proton: on_bridge(labels),
+        }
+    }
+}
+
+/// A label's name as shown, `holders` those of the account's labels: one inside the inbox
+/// without the inbox's part ("Work" for "INBOX/Work"), as the sidebar has it under the
+/// Inbox row; one of Proton Mail Bridge's without Bridge's ("Work" for "Folders/Work"), as
+/// the sidebar has it under Folders or Labels. The name the server knows it by stays the
+/// whole one.
+pub fn shown_label<'a>(name: &'a str, holders: Holders) -> &'a str {
+    if let Some(rest) = holders.inbox.and(inside_inbox(name)) {
+        return rest;
+    }
+    match Proton::part(name) {
+        Some((_, rest)) if holders.proton => rest,
+        _ => name,
     }
 }
 
@@ -334,7 +372,8 @@ impl Sidebar<'_> {
     /// labels side by side in the order dragged. One whose parent is not listed stays at
     /// the top with its whole name. Labels kept inside the inbox ("INBOX/Work",
     /// `inbox_holder`) come first, under the inbox: one level in, named without its part.
-    /// Folded labels' labels are here too (`shown_labels` leaves them out).
+    /// Proton Mail Bridge's (`proton`) are named without Bridge's part, its labels after its
+    /// folders. Folded labels' labels are here too (`shown_labels` leaves them out).
     pub fn label_tree(&self) -> Vec<TreeLabel> {
         let views = self.section("labels");
         let name_of = |view: View| match view.base() {
@@ -366,15 +405,19 @@ impl Sidebar<'_> {
             })
             .collect();
         let inbox = |i: usize| holder && inside_inbox(&names[i]).is_some();
+        let proton = self.proton();
+        let tag = |i: usize| proton && matches!(Proton::part(&names[i]), Some((Proton::Labels, _)));
         let key = self.order_key("labels");
         let mut tree = Vec::with_capacity(views.len());
-        // Depth first: each label, then the labels under it; the inbox's first.
+        // Depth first: each label, then the labels under it; the inbox's first, Proton
+        // Mail Bridge's labels last.
         let tops = (0..views.len()).filter(|i| parent[*i].is_none());
         let (in_inbox, rest): (Vec<usize>, Vec<usize>) = tops.partition(|i| inbox(*i));
+        let (rest, tags): (Vec<usize>, Vec<usize>) = rest.into_iter().partition(|i| !tag(*i));
         let mut stack: Vec<(usize, usize, usize, Vec<String>)> = in_inbox
             .into_iter()
             .map(|i| (i, 1, i, vec![self.inbox_fold_key()]))
-            .chain(rest.into_iter().map(|i| (i, 0, i, Vec::new())))
+            .chain(rest.into_iter().chain(tags).map(|i| (i, 0, i, Vec::new())))
             .collect();
         stack.reverse();
         while let Some((i, depth, top, above)) = stack.pop() {
@@ -383,7 +426,10 @@ impl Sidebar<'_> {
             let name = match parent[i] {
                 Some(p) => names[i][names[p].len() + 1..].to_string(),
                 None if inbox(i) => inside_inbox(&names[i]).unwrap_or_default().to_string(),
-                None => names[i].clone(),
+                None => match Proton::part(&names[i]) {
+                    Some((_, rest)) if proton => rest.to_string(),
+                    _ => names[i].clone(),
+                },
             };
             tree.push(TreeLabel {
                 view: views[i],
@@ -395,6 +441,7 @@ impl Sidebar<'_> {
                 fold_key: fold_key.clone(),
                 above: above.clone(),
                 inbox: inbox(i),
+                tag: tag(i),
             });
             let mut inside = above;
             inside.push(fold_key);
@@ -412,6 +459,14 @@ impl Sidebar<'_> {
     /// own, or under All inboxes every account's.
     pub fn inbox_fold_key(&self) -> String {
         format!("inbox:{}", self.order_key("labels"))
+    }
+
+    /// The account's labels are Proton Mail Bridge's (`on_bridge`): its folders are listed
+    /// as folders and its labels in a Labels section of their own, each without Bridge's
+    /// part of the name. One account's: under All inboxes every account's labels are
+    /// listed together by their whole names.
+    pub fn proton(&self) -> bool {
+        self.proton && !self.every && !self.demo
     }
 
     /// Whether labels are kept inside the inbox (`inbox_holder`).
@@ -505,25 +560,28 @@ impl Sidebar<'_> {
             .collect();
         let holds = self.inbox_holds();
         // Under the Inbox row, those inside the inbox; under Labels, the rest (and with no
-        // such row, those too).
-        let labels = |inbox: bool| -> Vec<(View, bool)> {
+        // such row, those too); Proton Mail Bridge's labels in a section of their own.
+        let labels = |inbox: bool, tag: bool| -> Vec<(View, bool)> {
             shown
                 .iter()
                 .filter(|row| holds.is_none() || row.label.inbox == inbox)
+                .filter(|row| row.label.tag == tag)
                 .map(|row| (row.label.view, row.kept))
                 .collect()
         };
         let inbox_kept = holds.is_some() && self.inbox_kept();
-        for key in ["split", "mailbox", "labels"] {
+        for key in ["split", "mailbox", "labels", "tags"] {
             let views: Vec<(View, bool)> = if key == "labels" {
-                labels(false)
+                labels(false, false)
+            } else if key == "tags" {
+                labels(false, true)
             } else {
                 let mut views = Vec::new();
                 for view in self.section(key) {
                     let kept = view == self.mailbox || (view == View::Inbox && inbox_kept);
                     views.push((view, kept));
                     if view == View::Inbox && holds == Some(key) {
-                        views.extend(labels(true));
+                        views.extend(labels(true, false));
                     }
                 }
                 views
@@ -811,6 +869,7 @@ mod tests {
             hidden: &[],
             revealing: &[],
             scheduled: false,
+            proton: false,
         }
     }
 
@@ -1021,9 +1080,13 @@ mod tests {
         assert_eq!(inside_inbox("INBOX"), None);
         assert_eq!(inbox_holder(["Archive", "Inbox/Work"]), Some("Inbox"));
         assert_eq!(inbox_holder(["Archive", "Work"]), None);
-        assert_eq!(shown_label("Inbox/Work/Sub", Some("Inbox")), "Work/Sub");
-        assert_eq!(shown_label("Archive", Some("Inbox")), "Archive");
-        assert_eq!(shown_label("INBOX/Work", None), "INBOX/Work");
+        let inbox = Holders {
+            inbox: Some("Inbox"),
+            proton: false,
+        };
+        assert_eq!(shown_label("Inbox/Work/Sub", inbox), "Work/Sub");
+        assert_eq!(shown_label("Archive", inbox), "Archive");
+        assert_eq!(shown_label("INBOX/Work", Holders::default()), "INBOX/Work");
         let accounts = ids(1);
         let bar = inbox_sidebar(&accounts, &["inbox/Work", "Archive"], &[], View::Inbox);
         assert_eq!(shown(&bar.label_tree()), [(1, "Work"), (0, "Archive")]);
@@ -1035,6 +1098,88 @@ mod tests {
         assert_eq!(shown(&bar.label_tree()), [(0, "INBOX"), (1, "Work")]);
         assert!(bar.label_tree().iter().all(|l| !l.inbox));
         assert_eq!(bar.inbox_holds(), None);
+    }
+
+    #[test]
+    fn proton_bridge_folders_and_labels_are_named_without_bridges_part() {
+        let label = |name: &str, proton| crate::mail::Label {
+            proton,
+            ..crate::mail::Label::new(name, name)
+        };
+        let bridge = [
+            label("Folders/Work", Some(Proton::Folders)),
+            label("Labels/Todo", Some(Proton::Labels)),
+        ];
+        assert!(on_bridge(&bridge));
+        // The names alone do not make it Bridge: the engine says so.
+        assert!(!on_bridge(&[label("Folders/Work", None)]));
+        let proton = Holders::of(&bridge);
+        assert!(proton.proton);
+        assert_eq!(shown_label("Folders/Work/Clients", proton), "Work/Clients");
+        assert_eq!(shown_label("Labels/Todo", proton), "Todo");
+        assert_eq!(shown_label("Archive", proton), "Archive");
+        assert_eq!(
+            shown_label("Folders/Work", Holders::default()),
+            "Folders/Work"
+        );
+    }
+
+    #[test]
+    fn proton_bridge_labels_have_a_section_of_their_own_after_the_folders() {
+        let accounts = ids(1);
+        let names = [
+            "Labels/Todo",
+            "Folders/Work",
+            "Folders/Work/Clients",
+            "Labels/Waiting",
+            "Folders/Receipts",
+        ];
+        let bridge = |folded, mailbox| Sidebar {
+            proton: true,
+            ..inbox_sidebar(&accounts, &names, folded, mailbox)
+        };
+        // Not without the engine saying it is Bridge.
+        assert!(!inbox_sidebar(&accounts, &names, &[], View::Inbox).proton());
+        let bar = bridge(&[], View::Inbox);
+        assert!(bar.proton());
+        let tree = bar.label_tree();
+        assert_eq!(
+            shown(&tree),
+            [
+                (0, "Work"),
+                (1, "Clients"),
+                (0, "Receipts"),
+                (0, "Todo"),
+                (0, "Waiting"),
+            ]
+        );
+        let tags: Vec<bool> = tree.iter().map(|l| l.tag).collect();
+        assert_eq!(tags, [false, false, false, true, true]);
+        // The arrows walk the folders, then the labels.
+        let labels: Vec<Row> = bar
+            .rows()
+            .into_iter()
+            .filter(|row| matches!(row, Row::Mailbox(View::Label(_))))
+            .collect();
+        let at = |i| Row::Mailbox(View::Label(i));
+        assert_eq!(labels, [at(1), at(2), at(4), at(0), at(3)]);
+        // The Labels section folds on its own, but never away from the open label.
+        let folded = vec!["tags".to_string()];
+        let bar = bridge(&folded, View::Inbox);
+        let rows = bar.rows();
+        assert!(rows.contains(&at(1)));
+        assert!(!rows.contains(&at(0)) && !rows.contains(&at(3)));
+        let bar = bridge(&folded, View::Label(3));
+        let rows = bar.rows();
+        assert!(rows.contains(&at(3)) && !rows.contains(&at(0)));
+        // Under All inboxes, every account's are listed together, by their whole names.
+        let accounts = ids(2);
+        let bar = Sidebar {
+            proton: true,
+            ..inbox_sidebar(&accounts, &names, &[], View::ALL_INBOXES)
+        };
+        assert!(!bar.proton());
+        assert!(bar.label_tree().iter().all(|l| !l.tag));
     }
 
     #[test]

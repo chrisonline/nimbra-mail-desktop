@@ -1858,8 +1858,14 @@ impl Nimbra {
                 tops[label.item] = top;
             }
         }
+        // Proton Mail Bridge's folders as folders and its labels as labels, in either menu.
         let label_item = |icon_name: &'static str, index: usize, name: &str| {
             let tint = tints[tops[index]];
+            let icon_name = match account_labels.get(index).and_then(|l| l.proton) {
+                Some(crate::keyboard::Proton::Folders) => "folder",
+                Some(crate::keyboard::Proton::Labels) => "tag",
+                None => icon_name,
+            };
             (icon_name, SharedString::from(name.to_string()), tint)
         };
         let mut nowhere = false;
@@ -1962,11 +1968,13 @@ impl Nimbra {
                 self.signature_choices = choices;
                 items
             }
-            Menu::Label(_) if self.shows_folders() => vec![
-                ("folder", t!("actions-menu-edit"), t.text2),
-                ("folder", t!("actions-menu-new-folder-inside"), t.text2),
-                ("trash", t!("actions-menu-delete-folder"), t.rose),
-            ],
+            Menu::Label(index) if self.shows_folders() && !self.proton_tag(View::Label(index)) => {
+                vec![
+                    ("folder", t!("actions-menu-edit"), t.text2),
+                    ("folder", t!("actions-menu-new-folder-inside"), t.text2),
+                    ("trash", t!("actions-menu-delete-folder"), t.rose),
+                ]
+            }
             Menu::Label(_) => vec![
                 ("tag", t!("actions-menu-edit"), t.text2),
                 ("tag", t!("actions-menu-new-label-inside"), t.text2),

@@ -118,6 +118,7 @@ app-empty-bin = { $bin ->
 app-delete-label-title = Eliminar “{ $name }”?
 app-delete-folder-body = É uma pasta no servidor desta conta: é eliminada com o correio que contém.
 app-delete-label-body = A etiqueta é removida do Gmail. O correio que a tinha fica onde está.
+app-delete-proton-label-body = A etiqueta é removida do Proton Mail. O correio que a tinha fica onde está.
 app-delete-folder = Eliminar pasta
 app-delete-label = Eliminar etiqueta
 # { $n } is how many accounts have the label.

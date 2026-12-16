@@ -44,6 +44,10 @@ labels-color-kept-partly = Gmail keeps its color; the other accounts keep it on 
 labels-nest-under = Nest under
 labels-no-parent-folder = No parent folder
 labels-no-parent-label = No parent label
+# Proton Mail Bridge keeps each of your own folders and labels inside its Folders or
+# its Labels: a new one is nested under one of these.
+labels-proton-folders = Folders
+labels-proton-labels = Labels
 
 ## Notices after making or applying a label. { $name } is the label's name.
 

@@ -44,6 +44,8 @@ labels-color-kept-partly = Gmail lagrer fargen; de andre kontoene lagrer den på
 labels-nest-under = Plasser under
 labels-no-parent-folder = Ingen overordnet mappe
 labels-no-parent-label = Ingen overordnet etikett
+labels-proton-folders = Mapper
+labels-proton-labels = Etiketter
 
 ## Notices after making or applying a label. { $name } is the label's name.
 

@@ -770,9 +770,17 @@ impl Nimbra {
             View::Spam => ("in:spam".to_string(), "ban"),
             View::Trash => ("in:trash".to_string(), "trash"),
             View::Starred => ("is:starred".to_string(), "star"),
-            // As the sidebar draws it: a folder on accounts that keep folders.
-            View::Label(_) if self.shows_folders() => (in_word(&self.title(view)), "folder"),
-            View::Label(_) => (in_word(&self.title(view)), "tag"),
+            // By its whole name, which search finds it by (its title may be without the
+            // inbox's or Proton Mail Bridge's part); as the sidebar draws it: a folder on
+            // accounts that keep folders.
+            View::Label(index) => {
+                let whole = match view {
+                    View::Every(_) => self.every_labels.get(index).map(|l| l.name.clone()),
+                    _ => self.labels.get(index).map(|l| l.name.clone()),
+                }?;
+                let folder = self.shows_folders() && !self.proton_tag(view);
+                (in_word(&whole), if folder { "folder" } else { "tag" })
+            }
             _ => return None,
         };
         Some(Within {
@@ -885,24 +893,43 @@ impl Nimbra {
                 Scope::Account(id) => self.has_folders(id),
             };
         let label_icon = if folders { "folder" } else { "tag" };
-        let labels: Vec<String> = match scope {
-            Scope::All if self.several_accounts() => {
-                self.every_labels.iter().map(|l| l.name.clone()).collect()
-            }
+        // Under All inboxes, every account's labels by their whole names (as the sidebar).
+        let every = matches!(scope, Scope::All) && self.several_accounts();
+        // Each with the place it has on Proton Mail Bridge (none elsewhere).
+        let labels: Vec<(String, Option<keyboard::Proton>)> = match scope {
+            Scope::All if self.several_accounts() => self
+                .every_labels
+                .iter()
+                .map(|l| (l.name.clone(), None))
+                .collect(),
             Scope::Account(id) if id != self.account_id => self
                 .account_labels
                 .get(&id)
-                .map(|labels| labels.iter().map(|l| l.name.clone()).collect())
+                .map(|labels| labels.iter().map(|l| (l.name.clone(), l.proton)).collect())
                 .unwrap_or_default(),
-            _ => self.labels.iter().map(|l| l.name.clone()).collect(),
+            _ => self
+                .labels
+                .iter()
+                .map(|l| (l.name.clone(), l.proton))
+                .collect(),
         };
-        // Shown as the sidebar names them (one inside the inbox without its part), looked
-        // for by their whole names.
-        let holder = keyboard::inbox_holder(labels.iter().map(String::as_str)).map(str::to_string);
+        // Shown as the sidebar names them (one inside the inbox, or in Proton Mail Bridge's
+        // Folders or Labels, without that part), looked for by their whole names.
+        let holder = keyboard::inbox_holder(labels.iter().map(|(name, _)| name.as_str()))
+            .map(str::to_string);
+        let proton = !every && labels.iter().any(|(_, place)| place.is_some());
+        let holders = keyboard::Holders {
+            inbox: holder.as_deref(),
+            proton,
+        };
         let places = system
-            .chain(labels.iter().map(|name| {
-                let shown = keyboard::shown_label(name, holder.as_deref());
-                (shown.to_string().into(), in_word(name), label_icon)
+            .chain(labels.iter().map(|(name, place)| {
+                let shown = keyboard::shown_label(name, holders);
+                let icon = match place {
+                    Some(keyboard::Proton::Labels) => "tag",
+                    _ => label_icon,
+                };
+                (shown.to_string().into(), in_word(name), icon)
             }))
             .filter(|(name, word, _)| {
                 name.to_lowercase().contains(&value) || word[3..].contains(&value)

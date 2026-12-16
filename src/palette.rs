@@ -364,7 +364,9 @@ impl Nimbra {
                         _ => String::new(),
                     };
                     let icon = match view.base() {
-                        View::Label(_) if self.shows_folders() => "folder",
+                        View::Label(_) if self.shows_folders() && !self.proton_tag(*view) => {
+                            "folder"
+                        }
                         _ => view_icon(*view),
                     };
                     (icon, title, hint)

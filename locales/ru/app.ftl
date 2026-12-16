@@ -127,6 +127,7 @@ app-empty-bin = { $bin ->
 app-delete-label-title = Удалить «{ $name }»?
 app-delete-folder-body = Это папка на сервере этого аккаунта: она будет удалена вместе с почтой в ней.
 app-delete-label-body = Ярлык будет удалён из Gmail. Письма с ним останутся на своих местах.
+app-delete-proton-label-body = Ярлык будет удалён из Proton Mail. Письма с ним останутся на своих местах.
 app-delete-folder = Удалить папку
 app-delete-label = Удалить ярлык
 # { $n } is how many accounts have the label.

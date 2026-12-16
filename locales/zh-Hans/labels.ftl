@@ -44,6 +44,8 @@ labels-color-kept-partly = Gmail 会保存其颜色；其他账户将颜色存�
 labels-nest-under = 嵌套于
 labels-no-parent-folder = 无上级文件夹
 labels-no-parent-label = 无上级标签
+labels-proton-folders = 文件夹
+labels-proton-labels = 标签
 
 ## Notices after making or applying a label. { $name } is the label's name.
 

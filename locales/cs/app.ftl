@@ -132,6 +132,7 @@ app-empty-bin = { $bin ->
 app-delete-label-title = Smazat „{ $name }“?
 app-delete-folder-body = Je to složka na serveru tohoto účtu: smaže se i s poštou, která v ní je.
 app-delete-label-body = Štítek se z Gmailu odstraní. Pošta, která ho měla, zůstane, kde je.
+app-delete-proton-label-body = Štítek se z Proton Mailu odstraní. Pošta, která ho měla, zůstane, kde je.
 app-delete-folder = Smazat složku
 app-delete-label = Smazat štítek
 # { $n } is how many accounts have the label.

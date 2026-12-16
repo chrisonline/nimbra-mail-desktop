@@ -117,6 +117,7 @@ app-empty-bin = { $bin ->
 app-delete-label-title = 要删除“{ $name }”吗？
 app-delete-folder-body = 这是此账户服务器上的文件夹：它将连同其中的邮件一起删除。
 app-delete-label-body = 该标签将从 Gmail 中移除。带有该标签的邮件会保留在原处。
+app-delete-proton-label-body = 该标签将从 Proton Mail 中移除。带有该标签的邮件会保留在原处。
 app-delete-folder = 删除文件夹
 app-delete-label = 删除标签
 # { $n } is how many accounts have the label.

@@ -118,6 +118,7 @@ app-empty-bin = { $bin ->
 app-delete-label-title = “{ $name }”을(를) 삭제하겠습니까?
 app-delete-folder-body = 이 계정 서버의 폴더이므로 안에 있는 메일과 함께 삭제됩니다.
 app-delete-label-body = 라벨이 Gmail에서 제거됩니다. 라벨이 붙은 메일은 그대로 남습니다.
+app-delete-proton-label-body = 라벨이 Proton Mail에서 제거됩니다. 라벨이 붙은 메일은 그대로 남습니다.
 app-delete-folder = 폴더 삭제
 app-delete-label = 라벨 삭제
 # { $n } is how many accounts have the label.

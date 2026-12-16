@@ -44,6 +44,8 @@ labels-color-kept-partly = A színét a Gmail tárolja; a többi fiók ezen a sz
 labels-nest-under = Szülő
 labels-no-parent-folder = Nincs szülőmappa
 labels-no-parent-label = Nincs szülőcímke
+labels-proton-folders = Mappák
+labels-proton-labels = Címkék
 
 ## Notices after making or applying a label. { $name } is the label's name.
 

@@ -118,6 +118,7 @@ app-empty-bin = { $bin ->
 app-delete-label-title = Excluir “{ $name }”?
 app-delete-folder-body = É uma pasta no servidor desta conta: ela é excluída com os e-mails que contém.
 app-delete-label-body = O marcador é removido do Gmail. Os e-mails que o tinham ficam onde estão.
+app-delete-proton-label-body = O marcador é removido do Proton Mail. Os e-mails que o tinham ficam onde estão.
 app-delete-folder = Excluir pasta
 app-delete-label = Excluir marcador
 # { $n } is how many accounts have the label.

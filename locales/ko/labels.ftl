@@ -44,6 +44,8 @@ labels-color-kept-partly = Gmail은 색상을 직접 보관하고, 다른 계정
 labels-nest-under = 상위 항목
 labels-no-parent-folder = 상위 폴더 없음
 labels-no-parent-label = 상위 라벨 없음
+labels-proton-folders = 폴더
+labels-proton-labels = 라벨
 
 ## Notices after making or applying a label. { $name } is the label's name.
 
