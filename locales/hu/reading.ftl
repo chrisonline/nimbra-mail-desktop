@@ -86,6 +86,7 @@ reading-preview-failed = Nem sikerült megtekinteni a fájlt: { $error }
 reading-save-failed = Nem sikerült menteni a mellékletet: { $error }
 reading-ask-save-failed = Nem sikerült megkérdezni, hová mentsen: { $error }
 reading-download-failed = Nem sikerült letölteni a mellékletet: { $error }
+reading-open-not-what-it-says = Ez a melléklet nem az, aminek a neve mutatja, ezért nem nyílt meg.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = Nem található: { $folder }, ezért a Letöltések mappába került.
 

@@ -86,6 +86,7 @@ reading-preview-failed = 파일을 미리 볼 수 없습니다: { $error }
 reading-save-failed = 첨부 파일을 저장할 수 없습니다: { $error }
 reading-ask-save-failed = 저장 위치를 물어볼 수 없습니다: { $error }
 reading-download-failed = 첨부 파일을 가져올 수 없습니다: { $error }
+reading-open-not-what-it-says = 이 첨부 파일은 이름과 실제 내용이 달라 열지 않았습니다.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = { $folder } 폴더가 없어 다운로드 폴더에 저장했습니다.
 

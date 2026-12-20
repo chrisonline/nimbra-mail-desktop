@@ -86,6 +86,7 @@ reading-preview-failed = 无法预览文件：{ $error }
 reading-save-failed = 无法存储附件：{ $error }
 reading-ask-save-failed = 无法询问存储位置：{ $error }
 reading-download-failed = 无法获取附件：{ $error }
+reading-open-not-what-it-says = 此附件的内容与其名称不符，因此未打开。
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = “{ $folder }”不存在，因此已存储到“下载”。
 

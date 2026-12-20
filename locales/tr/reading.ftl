@@ -86,6 +86,7 @@ reading-preview-failed = Dosya önizlenemedi: { $error }
 reading-save-failed = Ek kaydedilemedi: { $error }
 reading-ask-save-failed = Nereye kaydedileceği sorulamadı: { $error }
 reading-download-failed = Ek alınamadı: { $error }
+reading-open-not-what-it-says = Bu ekin içeriği adıyla uyuşmadığı için açılmadı.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = { $folder } klasörü bulunamadığı için İndirilenler’e kaydedildi.
 

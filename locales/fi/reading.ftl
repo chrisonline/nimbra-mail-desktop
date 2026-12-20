@@ -86,6 +86,7 @@ reading-preview-failed = Tiedostoa ei voitu esikatsella: { $error }
 reading-save-failed = Liitettä ei voitu tallentaa: { $error }
 reading-ask-save-failed = Tallennuspaikkaa ei voitu kysyä: { $error }
 reading-download-failed = Liitettä ei voitu hakea: { $error }
+reading-open-not-what-it-says = Tämä liite ei ole sitä, mitä sen nimi kertoo, joten sitä ei avattu.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = Kansiota { $folder } ei löydy, joten liite tallennettiin Latauksiin.
 

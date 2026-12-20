@@ -86,6 +86,7 @@ reading-preview-failed = Kunne ikke forhåndsvise filen: { $error }
 reading-save-failed = Kunne ikke lagre vedlegget: { $error }
 reading-ask-save-failed = Kunne ikke spørre hvor det skal lagres: { $error }
 reading-download-failed = Kunne ikke hente vedlegget: { $error }
+reading-open-not-what-it-says = Dette vedlegget er ikke det navnet sier, så det ble ikke åpnet.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = { $folder } finnes ikke, så det ble lagret i Nedlastinger.
 

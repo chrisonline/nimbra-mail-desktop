@@ -91,6 +91,7 @@ reading-preview-failed = Náhled souboru se nepodařil: { $error }
 reading-save-failed = Přílohu nešlo uložit: { $error }
 reading-ask-save-failed = Nešlo se zeptat, kam uložit: { $error }
 reading-download-failed = Přílohu nešlo získat: { $error }
+reading-open-not-what-it-says = Tato příloha není tím, za co ji vydává její název, a proto se neotevřela.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = Složka { $folder } neexistuje, takže se uložilo do Stažených souborů.
 

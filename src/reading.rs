@@ -92,18 +92,20 @@ pub(super) enum Fetch {
 /// The name a PDF or an image is opened with in the system's viewer, `None` for any other
 /// file. The system picks the app by the extension, so that is what decides, never the type
 /// the sender claims alone: `invoice.pdf.exe` sent as a PDF is named `invoice.pdf.exe.pdf`.
-/// SVG is left out: it opens in a browser, which runs the scripts in it.
+/// SVG is left out: it opens in a browser, which runs the scripts in it. Decided on the name
+/// the file is saved under, so the card and the copy it opens always agree.
 fn viewable(name: &str, mime: &str) -> Option<String> {
     const SHOWN: [&str; 11] = [
         "pdf", "png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff", "heic", "heif",
     ];
+    let name = mail::safe_file_name(name);
     if let Some((_, ext)) = name.rsplit_once('.')
         && SHOWN.contains(&ext.to_ascii_lowercase().as_str())
     {
-        return Some(name.to_string());
+        return Some(name);
     }
     // An invitation is one whatever type it is sent as.
-    if is_calendar(name, mime) {
+    if is_calendar(&name, mime) {
         return None;
     }
     let ext = match mime.to_ascii_lowercase().as_str() {
@@ -119,6 +121,46 @@ fn viewable(name: &str, mime: &str) -> Option<String> {
         _ => return None,
     };
     Some(format!("{name}.{ext}"))
+}
+
+/// A PDF or an image whose bytes are something else (`is_what_it_says`): not opened.
+#[derive(Debug)]
+struct NotWhatItSays;
+
+impl std::fmt::Display for NotWhatItSays {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("the file is not what its name says")
+    }
+}
+
+impl std::error::Error for NotWhatItSays {}
+
+/// Whether a file's first bytes are what its extension says (`viewable`'s types). Some
+/// Linux desktops pick the app from the contents, not the name, so a file sent as a PDF
+/// that is something else would reach that something else's app: it is not opened.
+fn is_what_it_says(name: &str, bytes: &[u8]) -> bool {
+    let ext = name
+        .rsplit_once('.')
+        .map(|(_, ext)| ext.to_ascii_lowercase())
+        .unwrap_or_default();
+    match ext.as_str() {
+        "pdf" => bytes.starts_with(b"%PDF-"),
+        "png" => bytes.starts_with(b"\x89PNG\r\n\x1a\n"),
+        "jpg" | "jpeg" => bytes.starts_with(&[0xFF, 0xD8, 0xFF]),
+        "gif" => bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a"),
+        "webp" => bytes.len() >= 12 && &bytes[..4] == b"RIFF" && &bytes[8..12] == b"WEBP",
+        "bmp" => bytes.starts_with(b"BM"),
+        "tif" | "tiff" => bytes.starts_with(b"II*\0") || bytes.starts_with(b"MM\0*"),
+        "heic" | "heif" => {
+            bytes.len() >= 12
+                && &bytes[4..8] == b"ftyp"
+                && matches!(
+                    &bytes[8..12],
+                    b"heic" | b"heix" | b"hevc" | b"hevx" | b"heim" | b"heis" | b"mif1" | b"msf1"
+                )
+        }
+        _ => false,
+    }
 }
 
 /// Whether an attachment is a calendar invitation or event (`.ics`, `text/calendar`).
@@ -190,8 +232,15 @@ fn quarantine(file: &std::fs::File) {
 #[cfg(not(target_os = "macos"))]
 fn quarantine(_: &std::fs::File) {}
 
+#[cfg(not(test))]
 fn previews_root() -> std::path::PathBuf {
     std::env::temp_dir().join("nimbra-previews")
+}
+
+/// The tests' own, so they never touch (or race) the app's copies.
+#[cfg(test)]
+fn previews_root() -> std::path::PathBuf {
+    crate::folders::sandbox().join("previews")
 }
 
 /// The folder of an account's Quick Look copies.
@@ -1485,12 +1534,19 @@ impl Nimbra {
         let from = account.unwrap_or(&self.account_id).to_string();
         let mut name = mail::safe_file_name(&att.name);
         // The system picks the app by the extension: an invitation sent without one opens
-        // as one all the same, and so does a PDF or an image.
+        // as one all the same, and so does a PDF or an image, once its bytes say it is one.
+        // Nothing else is opened with another app.
+        let mut check = false;
         if what == Fetch::Open {
-            if let Some(shown) = viewable(&name, &att.mime) {
+            if let Some(shown) = viewable(&att.name, &att.mime) {
                 name = shown;
-            } else if !name.to_ascii_lowercase().ends_with(".ics") {
-                name.push_str(".ics");
+                check = true;
+            } else if is_calendar(&att.name, &att.mime) {
+                if !name.to_ascii_lowercase().ends_with(".ics") {
+                    name.push_str(".ics");
+                }
+            } else {
+                return;
             }
         }
         let place = match what {
@@ -1551,6 +1607,9 @@ impl Nimbra {
             }
             let result = within(cx.background_executor(), move || {
                 let bytes = client.download(&att.message_id, &att.attachment_id)?;
+                if check && !is_what_it_says(&name, &bytes) {
+                    return Err(anyhow::Error::new(NotWhatItSays));
+                }
                 match target {
                     Target::New(Some(dir)) => save_new(&dir, &name, &bytes),
                     Target::New(None) => save_new(&preview_dir(&from)?, &name, &bytes),
@@ -1585,6 +1644,9 @@ impl Nimbra {
                             })
                             .detach();
                         }
+                    }
+                    Err(error) if error.is::<NotWhatItSays>() => {
+                        this.notice = Some(t!("reading-open-not-what-it-says"))
                     }
                     Err(error) => {
                         this.notice = Some(t!("reading-download-failed", error = error.to_string()))
@@ -4364,8 +4426,10 @@ impl Nimbra {
                 let from = account.map(str::to_string);
                 let save_from = from.clone();
                 let (open, open_from) = (att.clone(), from.clone());
-                let opens =
-                    cfg!(not(target_os = "macos")) && viewable(&att.name, &att.mime).is_some();
+                // Not in the sample mail, which has no account to fetch the file from.
+                let opens = cfg!(not(target_os = "macos"))
+                    && !self.is_demo()
+                    && viewable(&att.name, &att.mime).is_some();
                 let opening =
                     opens && self.attachment_busy.get(&att.attachment_id) == Some(&Fetch::Open);
                 let (glyph, tint) = file_look(&att.name, &att.mime);
@@ -6603,6 +6667,45 @@ mod tests {
         assert_eq!(shown("page.html", "text/html"), None);
         assert_eq!(shown("invite.ics", "text/calendar"), None);
         assert_eq!(shown("invite.ics", "application/pdf"), None);
+        // Decided on the name it is saved under: one cut to fit, or bare, is no PDF by its
+        // name any more, and is one again only when it is sent as one.
+        let long = format!("{}.pdf", "x".repeat(130));
+        assert_eq!(viewable(&long, "application/octet-stream"), None);
+        assert!(viewable(&long, "application/pdf").is_some_and(|n| n.ends_with(".pdf")));
+        assert_eq!(shown(".pdf", "application/octet-stream"), None);
+    }
+
+    #[test]
+    fn a_file_is_opened_only_when_its_bytes_are_what_its_name_says() {
+        let heic = b"\0\0\0\x18ftypheic\0\0\0\0";
+        for (name, bytes) in [
+            ("a.pdf", &b"%PDF-1.7\n"[..]),
+            ("a.PNG", &b"\x89PNG\r\n\x1a\n\0"[..]),
+            ("a.jpg", &[0xFF, 0xD8, 0xFF, 0xE0][..]),
+            ("a.jpeg", &[0xFF, 0xD8, 0xFF, 0xE1][..]),
+            ("a.gif", &b"GIF89a"[..]),
+            ("a.webp", &b"RIFF\0\0\0\0WEBPVP8 "[..]),
+            ("a.bmp", &b"BM\0\0"[..]),
+            ("a.tiff", &b"MM\0*"[..]),
+            ("a.tif", &b"II*\0"[..]),
+            ("a.heic", &heic[..]),
+            ("a.heif", &b"\0\0\0\x18ftypmif1\0\0\0\0"[..]),
+        ] {
+            assert!(is_what_it_says(name, bytes), "{name}");
+        }
+        for (name, bytes) in [
+            // Something else sent as a PDF or an image: a document, a script, a program.
+            ("a.pdf", &b"PK\x03\x04"[..]),
+            ("a.pdf", &b"#!/bin/sh\n"[..]),
+            ("a.png", &b"MZ\x90\0"[..]),
+            ("a.pdf", &b" %PDF-1.7"[..]),
+            ("a.webp", &b"RIFF\0\0\0\0WAVE"[..]),
+            ("a.heic", &b"\0\0\0\x18ftypisom\0\0\0\0"[..]),
+            ("a.pdf", &b""[..]),
+            ("a.ics", &b"BEGIN:VCALENDAR"[..]),
+        ] {
+            assert!(!is_what_it_says(name, bytes), "{name}");
+        }
     }
 
     #[test]
@@ -7241,9 +7344,12 @@ mod window_tests {
     }
 
     /// Opens `t1` with one attachment, clicks its card and says what the system was asked to
-    /// open.
+    /// open, and the notice it left.
     #[cfg(not(target_os = "macos"))]
-    fn opened_by_a_click(name: &str, mime: &str) -> Option<std::path::PathBuf> {
+    fn opened_by_a_click(
+        name: &str,
+        mime: &str,
+    ) -> (Option<std::path::PathBuf>, Option<SharedString>) {
         let mut app = gpui::TestAppContext::single();
         let (_one, nimbra, cx) = signed_in(&mut app, one_thread());
         nimbra.update(cx, |n, cx| {
@@ -7265,34 +7371,40 @@ mod window_tests {
             .expect("the attachment's card");
         cx.simulate_click(card.center(), gpui::Modifiers::default());
         cx.run_until_parked();
-        assert_eq!(nimbra.read_with(cx, |n, _| n.notice.clone()), None);
-        cx.opened_path()
+        let notice = nimbra.read_with(cx, |n, _| n.notice.clone());
+        (cx.opened_path(), notice)
     }
 
+    /// The fake server's `file` is no PDF and no image: a card that says it is one is
+    /// downloaded, found out and not opened, with a word saying why.
     #[cfg(not(target_os = "macos"))]
     #[test]
-    fn a_click_on_a_pdf_or_an_image_opens_a_private_copy_in_the_systems_viewer() {
-        for (name, mime, opened) in [
-            ("report.pdf", "application/pdf", "report.pdf"),
-            ("photo.JPG", "application/octet-stream", "photo.JPG"),
-            ("invoice.pdf.exe", "application/pdf", "invoice.pdf.exe.pdf"),
+    fn a_pdf_or_an_image_that_is_something_else_is_not_opened() {
+        for (name, mime) in [
+            ("report.pdf", "application/pdf"),
+            ("photo.JPG", "application/octet-stream"),
+            ("invoice.pdf.exe", "application/pdf"),
         ] {
-            let path = opened_by_a_click(name, mime).expect("opened");
-            assert_eq!(path.file_name().unwrap(), opened);
-            assert!(path.starts_with(previews_root()), "{}", path.display());
-            assert_eq!(std::fs::read(&path).expect("the copy"), b"file");
-            let _ = std::fs::remove_dir_all(path.parent().unwrap());
+            assert_eq!(
+                opened_by_a_click(name, mime),
+                (None, Some(t!("reading-open-not-what-it-says"))),
+                "{name}"
+            );
         }
     }
 
     #[cfg(not(target_os = "macos"))]
     #[test]
     fn a_click_on_any_other_file_opens_nothing() {
-        assert_eq!(opened_by_a_click("menu.txt", "text/plain"), None);
-        assert_eq!(
-            opened_by_a_click("setup.exe", "application/x-msdownload"),
-            None
-        );
+        let long = format!("{}.pdf", "x".repeat(130));
+        for (name, mime) in [
+            ("menu.txt", "text/plain"),
+            ("setup.exe", "application/x-msdownload"),
+            // Its name cut to fit, no longer a PDF's: never opened as an invitation either.
+            (long.as_str(), "application/octet-stream"),
+        ] {
+            assert_eq!(opened_by_a_click(name, mime), (None, None), "{name}");
+        }
     }
 
     #[test]

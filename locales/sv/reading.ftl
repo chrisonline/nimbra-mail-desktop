@@ -86,6 +86,7 @@ reading-preview-failed = Det gick inte att förhandsvisa filen: { $error }
 reading-save-failed = Det gick inte att spara bilagan: { $error }
 reading-ask-save-failed = Det gick inte att fråga var den ska sparas: { $error }
 reading-download-failed = Det gick inte att hämta bilagan: { $error }
+reading-open-not-what-it-says = Den här bilagan är inte det som namnet säger, så den öppnades inte.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = { $folder } finns inte, så den sparades i Hämtade filer.
 

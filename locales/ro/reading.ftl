@@ -86,6 +86,7 @@ reading-preview-failed = Fișierul nu a putut fi previzualizat: { $error }
 reading-save-failed = Atașamentul nu a putut fi salvat: { $error }
 reading-ask-save-failed = Nu s-a putut întreba unde se salvează: { $error }
 reading-download-failed = Atașamentul nu a putut fi obținut: { $error }
+reading-open-not-what-it-says = Acest atașament nu este ceea ce spune numele său, așa că nu a fost deschis.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = { $folder } nu există, așa că s-a salvat în Descărcări.
 

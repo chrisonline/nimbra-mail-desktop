@@ -86,6 +86,7 @@ reading-preview-failed = Skedari nuk u parapa dot: { $error }
 reading-save-failed = Bashkëngjitja nuk u ruajt dot: { $error }
 reading-ask-save-failed = Nuk u pyet dot ku të ruhet: { $error }
 reading-download-failed = Bashkëngjitja nuk u mor dot: { $error }
+reading-open-not-what-it-says = Kjo bashkëngjitje nuk është ajo që thotë emri i saj, ndaj nuk u hap.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = { $folder } nuk ekziston, ndaj u ruajt te { $os ->
         [macos] Downloads

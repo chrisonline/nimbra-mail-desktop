@@ -86,6 +86,7 @@ reading-preview-failed = Nie udało się wyświetlić podglądu pliku: { $error 
 reading-save-failed = Nie udało się zapisać załącznika: { $error }
 reading-ask-save-failed = Nie udało się zapytać, gdzie zapisać: { $error }
 reading-download-failed = Nie udało się pobrać załącznika: { $error }
+reading-open-not-what-it-says = Ten załącznik nie jest tym, na co wskazuje jego nazwa, więc nie został otwarty.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = Folder { $folder } nie istnieje, więc zapisano w Pobranych.
 

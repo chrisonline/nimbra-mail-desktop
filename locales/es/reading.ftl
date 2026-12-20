@@ -86,6 +86,7 @@ reading-preview-failed = No se pudo previsualizar el archivo: { $error }
 reading-save-failed = No se pudo guardar el adjunto: { $error }
 reading-ask-save-failed = No se pudo preguntar dónde guardar: { $error }
 reading-download-failed = No se pudo obtener el adjunto: { $error }
+reading-open-not-what-it-says = Este adjunto no es lo que dice su nombre, así que no se ha abierto.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = { $folder } no existe, así que se guardó en Descargas.
 

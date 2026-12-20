@@ -86,6 +86,7 @@ reading-preview-failed = Не вдалося переглянути файл: { 
 reading-save-failed = Не вдалося зберегти вкладення: { $error }
 reading-ask-save-failed = Не вдалося запитати, куди зберегти: { $error }
 reading-download-failed = Не вдалося отримати вкладення: { $error }
+reading-open-not-what-it-says = Вміст вкладення не відповідає його назві, тому його не відкрито.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = Папки «{ $folder }» немає, тому файл збережено в «Завантаження».
 

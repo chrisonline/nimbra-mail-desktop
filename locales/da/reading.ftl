@@ -86,6 +86,7 @@ reading-preview-failed = Kunne ikke vise et eksempel på filen: { $error }
 reading-save-failed = Kunne ikke gemme bilaget: { $error }
 reading-ask-save-failed = Kunne ikke spørge, hvor der skal gemmes: { $error }
 reading-download-failed = Kunne ikke hente bilaget: { $error }
+reading-open-not-what-it-says = Dette bilag er ikke det, navnet siger, så det blev ikke åbnet.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = { $folder } findes ikke, så det blev gemt i Overførsler.
 

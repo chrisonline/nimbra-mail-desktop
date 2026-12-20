@@ -1,5 +1,10 @@
 # Nimbra changelog
 
+## [Unreleased]
+
+### New
+- **Open a PDF or a photo with a click on Windows and Linux.** A click on a PDF's or an image's attachment opens it in your computer's own viewer, from a private copy that is cleared at the next launch, instead of saving it first and finding it in its folder. A file whose contents aren't what its name says is not opened. Thanks, [chrisonline](https://github.com/chrisonline).
+
 ## [0.1.78] - 2026-12-20
 
 ### New

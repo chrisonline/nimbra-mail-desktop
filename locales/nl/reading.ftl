@@ -86,6 +86,7 @@ reading-preview-failed = Kan het bestand niet weergeven: { $error }
 reading-save-failed = Kan de bijlage niet bewaren: { $error }
 reading-ask-save-failed = Kan niet vragen waar het bewaard moet worden: { $error }
 reading-download-failed = Kan de bijlage niet ophalen: { $error }
+reading-open-not-what-it-says = Deze bijlage is niet wat de naam zegt, dus is ze niet geopend.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = { $folder } bestaat niet, dus het is bewaard in Downloads.
 

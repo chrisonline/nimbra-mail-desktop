@@ -86,6 +86,7 @@ reading-preview-failed = Vorschau der Datei nicht möglich: { $error }
 reading-save-failed = Anhang konnte nicht gespeichert werden: { $error }
 reading-ask-save-failed = Speicherort konnte nicht abgefragt werden: { $error }
 reading-download-failed = Anhang konnte nicht geladen werden: { $error }
+reading-open-not-what-it-says = Dieser Anhang ist nicht das, was sein Name sagt, und wurde deshalb nicht geöffnet.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = „{ $folder }“ gibt es nicht, daher wurde er in „Downloads“ gespeichert.
 

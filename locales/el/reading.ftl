@@ -86,6 +86,7 @@ reading-preview-failed = Δεν ήταν δυνατή η προεπισκόπη�
 reading-save-failed = Δεν ήταν δυνατή η αποθήκευση του συνημμένου: { $error }
 reading-ask-save-failed = Δεν ήταν δυνατή η ερώτηση για τη θέση αποθήκευσης: { $error }
 reading-download-failed = Δεν ήταν δυνατή η λήψη του συνημμένου: { $error }
+reading-open-not-what-it-says = Αυτό το συνημμένο δεν είναι αυτό που λέει το όνομά του, γι’ αυτό δεν άνοιξε.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = Ο φάκελος «{ $folder }» δεν υπάρχει, οπότε αποθηκεύτηκε στις Λήψεις.
 

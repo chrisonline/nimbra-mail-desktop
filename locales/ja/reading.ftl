@@ -86,6 +86,7 @@ reading-preview-failed = ファイルをプレビューできませんでした�
 reading-save-failed = 添付ファイルを保存できませんでした：{ $error }
 reading-ask-save-failed = 保存先を確認できませんでした：{ $error }
 reading-download-failed = 添付ファイルを取得できませんでした：{ $error }
+reading-open-not-what-it-says = この添付ファイルは名前と中身が一致しないため、開きませんでした。
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = { $folder }が見つからないため、ダウンロードに保存しました。
 

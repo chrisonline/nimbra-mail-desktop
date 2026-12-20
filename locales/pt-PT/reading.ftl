@@ -86,6 +86,7 @@ reading-preview-failed = Não foi possível pré-visualizar o ficheiro: { $error
 reading-save-failed = Não foi possível guardar o anexo: { $error }
 reading-ask-save-failed = Não foi possível perguntar onde guardar: { $error }
 reading-download-failed = Não foi possível obter o anexo: { $error }
+reading-open-not-what-it-says = Este anexo não é o que o nome indica, por isso não foi aberto.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = { $folder } não existe, por isso foi guardado em Transferências.
 

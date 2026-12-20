@@ -86,6 +86,7 @@ reading-preview-failed = Impossible d’afficher l’aperçu du fichier : { $er
 reading-save-failed = Impossible d’enregistrer la pièce jointe : { $error }
 reading-ask-save-failed = Impossible de demander où enregistrer : { $error }
 reading-download-failed = Impossible de récupérer la pièce jointe : { $error }
+reading-open-not-what-it-says = Cette pièce jointe n’est pas ce que son nom indique, elle n’a donc pas été ouverte.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = { $folder } est introuvable, le fichier a donc été enregistré dans Téléchargements.
 

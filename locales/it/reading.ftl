@@ -86,6 +86,7 @@ reading-preview-failed = Impossibile mostrare l’anteprima del file: { $error }
 reading-save-failed = Impossibile salvare l’allegato: { $error }
 reading-ask-save-failed = Impossibile chiedere dove salvare: { $error }
 reading-download-failed = Impossibile scaricare l’allegato: { $error }
+reading-open-not-what-it-says = Questo allegato non è ciò che dice il suo nome, quindi non è stato aperto.
 # { $folder } is the folder chosen in Settings, which is missing.
 reading-saved-to-downloads = { $folder } non c’è, quindi è stato salvato in Download.
 
