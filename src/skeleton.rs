@@ -102,7 +102,7 @@ fn shield() -> Div {
 }
 
 impl Nimbra {
-    pub(super) fn skeleton(&self, t: &Theme) -> impl IntoElement {
+    pub(super) fn skeleton(&self, t: &Theme, cx: &App) -> impl IntoElement {
         // Its shapes are decoration: a screen reader hears only that mail is loading.
         div()
             .id("loading")
@@ -114,15 +114,23 @@ impl Nimbra {
             .min_w(dp(0.))
             .h_full()
             .bg(t.surface)
-            .when(self.list_open, |d| d.child(self.skeleton_list(t)))
+            .when(self.list_open, |d| d.child(self.skeleton_list(t, cx)))
             .when(!self.list_fills(), |d| d.child(self.skeleton_reading(t)))
     }
 
-    fn skeleton_list(&self, t: &Theme) -> Div {
+    fn skeleton_list(&self, t: &Theme, cx: &App) -> Div {
         let (strong, soft) = inks(t);
-        // All and Unread as the list draws them (`list`): an icon and a word each, All on
-        // the active look; Unread without its count, not known yet.
-        let options = [("inbox", "All", 58.), ("mail-dot", "Unread", 86.)];
+        // All and Unread as the list draws them (`list`): an icon and a word each, in the
+        // app's language and as wide as there, All on the active look; Unread without its
+        // count, not known yet.
+        let filter = |name, label: String| {
+            let width = 9. + 16. + 6. + text_width(&label, 13.5, crate::theme::SANS, cx) + 9.;
+            (name, label, width)
+        };
+        let options = [
+            filter("inbox", t!("list-filter-all").to_string()),
+            filter("mail-dot", t!("list-filter-unread").to_string()),
+        ];
         let switch_w = options.iter().map(|(_, _, w)| w).sum::<f32>() + 2.;
         let width = self.list_w();
         let room = width - 1. - LIST_LEFT - LIST_RIGHT;
@@ -132,25 +140,30 @@ impl Nimbra {
                 .flex()
                 .flex_none()
                 .gap(dp(2.))
-                .children(options.map(|(name, label, width)| {
-                    let active = label == "All";
-                    let color = if active { t.text } else { t.text2 };
-                    div()
-                        .flex()
-                        .flex_none()
-                        .items_center()
-                        .gap(dp(6.))
-                        .w(dp(width))
-                        .h(dp(30.))
-                        .px(dp(9.))
-                        .rounded(dp(8.))
-                        .text_size(dp(13.5))
-                        .font_weight(FontWeight::MEDIUM)
-                        .text_color(color)
-                        .when(active, |d| d.bg(t.selected))
-                        .child(icon(name, 16., color))
-                        .child(label)
-                }));
+                .children(
+                    options
+                        .into_iter()
+                        .enumerate()
+                        .map(|(i, (name, label, width))| {
+                            let active = i == 0;
+                            let color = if active { t.text } else { t.text2 };
+                            div()
+                                .flex()
+                                .flex_none()
+                                .items_center()
+                                .gap(dp(6.))
+                                .w(dp(width))
+                                .h(dp(30.))
+                                .px(dp(9.))
+                                .rounded(dp(8.))
+                                .text_size(dp(13.5))
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(color)
+                                .when(active, |d| d.bg(t.selected))
+                                .child(icon(name, 16., color))
+                                .child(label)
+                        }),
+                );
 
         let separation = self.look.separation;
         let heading = |width: f32| {
@@ -304,8 +317,17 @@ impl Nimbra {
                             // As the real bar (`list.rs`).
                             .child({
                                 let worded = compose != ComposeLook::Icon;
-                                super::reading::action_button(t, "draft", "Compose", worded)
-                                    .mr(dp(if worded { -9. } else { -7. }))
+                                super::reading::action_button(
+                                    t,
+                                    "draft",
+                                    &t!("list-compose"),
+                                    worded,
+                                )
+                                .mr(dp(if worded {
+                                    -9.
+                                } else {
+                                    -7.
+                                }))
                             }),
                     )
                     .child(shield()),
@@ -346,11 +368,29 @@ impl Nimbra {
                 7.,
                 if worded { 9. } else { 7. },
             ))
-            .child(super::reading::action_button(t, "done", "Done", worded))
-            .child(super::reading::action_button(t, "clock", "Snooze", worded))
-            .child(super::reading::action_button(t, "reply", "Reply", worded))
             .child(super::reading::action_button(
-                t, "forward", "Forward", worded,
+                t,
+                "done",
+                &t!("reading-done"),
+                worded,
+            ))
+            .child(super::reading::action_button(
+                t,
+                "clock",
+                &t!("reading-snooze"),
+                worded,
+            ))
+            .child(super::reading::action_button(
+                t,
+                "reply",
+                &t!("compose-answer-reply"),
+                worded,
+            ))
+            .child(super::reading::action_button(
+                t,
+                "forward",
+                &t!("compose-answer-forward"),
+                worded,
             ))
             .child(div().flex_1())
             .children(

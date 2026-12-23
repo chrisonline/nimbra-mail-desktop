@@ -1,5 +1,11 @@
 # Nimbra changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **The loading screen speaks your language.** While mail loads, its bars said All, Unread, Compose, Done, Snooze, Reply and Forward in English whatever your language; they now use the same words as the rest of Nimbra.
+
 ## [0.1.83] - 2026-12-23
 
 ### New

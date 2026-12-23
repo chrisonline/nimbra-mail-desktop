@@ -6332,7 +6332,7 @@ impl Nimbra {
                 }
                 _ if zero_shown => d.child(self.zero(&t, self.zero_line.showing(), cx)),
                 Status::Ready if empty && (self.next_page_coming() || self.holding_unlisted()) => {
-                    d.child(self.skeleton(&t))
+                    d.child(self.skeleton(&t, cx))
                 }
                 Status::Demo | Status::Ready if empty => d.child(self.empty_mailbox(&t, cx)),
                 Status::Demo | Status::Ready => {
@@ -6350,7 +6350,7 @@ impl Nimbra {
                 Status::Loading if self.waiting_for_keychain() => {
                     d.child(self.status_screen(&t, cx))
                 }
-                Status::Loading => d.child(self.skeleton(&t)),
+                Status::Loading => d.child(self.skeleton(&t, cx)),
                 _ => d.child(self.status_screen(&t, cx)),
             })
             .when(self.offline && !list_shown && place.is_none(), |d| {
