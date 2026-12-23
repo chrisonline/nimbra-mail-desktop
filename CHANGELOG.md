@@ -5,6 +5,7 @@
 ### Fixed
 
 - **The loading screen speaks your language.** While mail loads, its bars said All, Unread, Compose, Done, Snooze, Reply and Forward in English whatever your language; they now use the same words as the rest of Nimbra.
+- **The newest message in a very long Outlook conversation no longer shows as a blank space in the original view, or when printed.** Thanks, [chrisonline](https://github.com/chrisonline).
 
 ## [0.1.83] - 2026-12-23
 
