@@ -1102,12 +1102,16 @@ impl Nimbra {
         self.message_row_of(self.mails.get(self.selected)?, &header)
     }
 
-    /// `message_change_id` for a message by its header. Gmail and JMAP name a message by
-    /// its key; IMAP (and Microsoft, over IMAP) by its Message-ID's hash, as it names
+    /// `message_change_id` for a message by its header. Gmail, JMAP and Proton name a message
+    /// by its key; IMAP (and Microsoft, over IMAP) by its Message-ID's hash, as it names
     /// threads, with a shared mailbox's key before it as its thread has (`b;T`).
     fn message_row_of(&self, mail: &Mail, header: &crate::data::Header) -> Option<String> {
         let thread = mail.id.as_deref().filter(|id| !mail::is_message_row(id))?;
-        let message = if self.has_folders(self.account_of(mail)) {
+        let account = self.account_of(mail);
+        // Proton has folders too, but names a message by its own id.
+        let hashed =
+            self.has_folders(account) && self.kind_of(account) != Some(AccountKind::Proton);
+        let message = if hashed {
             let id = header.message_id.trim();
             if id.is_empty() {
                 return None;
@@ -2509,6 +2513,31 @@ fn moves_drafts(change: mail::Change) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_proton_message_is_named_by_its_own_id_and_an_imap_one_by_its_hash() {
+        let mut app = gpui::TestAppContext::single();
+        let (_one, nimbra, cx) = crate::app::a11y_tests::launched_accessible(&mut app);
+        nimbra.update(cx, |n, _| {
+            use crate::app::app_tests::{account, imap_servers};
+            let mut proton = account("aa", "me@proton.me", None);
+            proton.proton = true;
+            let servers = imap_servers("me@example.com");
+            let imap = account("bb", "me@example.com", Some(servers));
+            n.settings.accounts.extend([proton, imap]);
+            let mut mail = n.mails[0].clone();
+            mail.id = Some("t1".into());
+            let mut header = mail.header.clone();
+            header.key = "m1".into();
+            header.message_id = "<a@example.com>".into();
+            mail.account = Some("aa".into());
+            let own = n.message_row_of(&mail, &header).expect("a row");
+            assert_eq!(own, mail::message_row_id("t1", "m1"));
+            mail.account = Some("bb".into());
+            let hashed = n.message_row_of(&mail, &header).expect("a row");
+            assert_ne!(hashed, own);
+        });
+    }
 
     fn snoozed(id: &str, account: Option<&str>, until: i64) -> Snooze {
         let row = crate::data::Row {

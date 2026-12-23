@@ -72,6 +72,7 @@ pub(super) enum AccountKind {
     Gmail,
     Microsoft,
     Jmap,
+    Proton,
     Imap,
     /// Gmail over IMAP, with an app password.
     GmailImap,
@@ -83,6 +84,7 @@ impl AccountKind {
             Kind::Gmail => AccountKind::Gmail,
             Kind::Microsoft => AccountKind::Microsoft,
             Kind::Jmap => AccountKind::Jmap,
+            Kind::Proton => AccountKind::Proton,
             Kind::Imap if account.servers.as_ref().is_some_and(|s| s.is_gmail()) => {
                 AccountKind::GmailImap
             }
@@ -96,6 +98,7 @@ impl AccountKind {
             AccountKind::Gmail => "Gmail",
             AccountKind::Microsoft => "Microsoft",
             AccountKind::Jmap => "JMAP",
+            AccountKind::Proton => "Proton",
             AccountKind::Imap => "IMAP",
             AccountKind::GmailImap => "Gmail over IMAP (app password)",
         }

@@ -687,6 +687,7 @@ mod tests {
                 smtp: Server::new("mail.example.org", 465, Security::Tls),
             }),
             jmap: None,
+            proton: false,
             oauth: None,
             aliases: Vec::new(),
         };

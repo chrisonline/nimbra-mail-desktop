@@ -91,7 +91,7 @@ impl Nimbra {
         }
         if matches!(
             self.kind_of(&self.account_id),
-            Some(AccountKind::Imap | AccountKind::Jmap)
+            Some(AccountKind::Imap | AccountKind::Jmap | AccountKind::Proton)
         ) {
             let account = self.account_id.clone();
             self.open_account_sheet(Some(account), cx);
@@ -237,13 +237,13 @@ impl Nimbra {
             .is_some_and(|server| server.uses_password())
     }
 
-    /// The account keeps mail in folders (IMAP, Microsoft): a message is in one, so it is
+    /// The account keeps mail in folders (IMAP, Microsoft, Proton): a message is in one, so it is
     /// a folder the app names, not a label. Gmail's labels and JMAP's mailboxes can be
     /// several on a message.
     pub(super) fn has_folders(&self, id: &str) -> bool {
         matches!(
             self.kind_of(id),
-            Some(AccountKind::Imap | AccountKind::Microsoft)
+            Some(AccountKind::Imap | AccountKind::Microsoft | AccountKind::Proton)
         )
     }
 
@@ -1170,6 +1170,7 @@ impl Nimbra {
                     oauth: None,
                     aliases: Vec::new(),
                     jmap: None,
+                    proton: false,
                     own: Default::default(),
                 });
                 self.settings
@@ -1417,7 +1418,7 @@ impl Nimbra {
     pub(super) fn sign_in_again(&mut self, account: String, cx: &mut Context<Self>) {
         if matches!(
             self.kind_of(&account),
-            Some(AccountKind::Imap | AccountKind::Jmap)
+            Some(AccountKind::Imap | AccountKind::Jmap | AccountKind::Proton)
         ) && !self.is_microsoft(&account)
         {
             self.open_token_form_in_settings(account, cx);
@@ -2406,6 +2407,8 @@ pub(super) fn stored_connection(
         AccountKind::Jmap => {
             nimbra_core::accounts::jmap_connection(account, crate::jmap::stored_token(&account.id)?)
         }
+        AccountKind::Proton => nimbra_core::proton::stored_session(&account.id)?
+            .and_then(|_| nimbra_core::accounts::proton_connection(account)),
         _ => nimbra_core::accounts::imap_connection(
             account,
             stored_credential(&account.id, microsoft)?,

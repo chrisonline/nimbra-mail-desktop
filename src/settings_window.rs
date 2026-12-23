@@ -7754,7 +7754,8 @@ impl SettingsWindow {
         // JMAP server lists its identities, with others typed in too.
         let kind = account.kind();
         let gmail = kind == AccountKind::Gmail;
-        let jmap = kind == AccountKind::Jmap;
+        // Proton lists its addresses as a JMAP server does.
+        let jmap = matches!(kind, AccountKind::Jmap | AccountKind::Proton);
         let server_name = provider_of(&account).1;
         let placeholder = alias_placeholder(&account.email);
         if self.alias_placeholder_for.as_deref() != Some(placeholder.as_str()) {
@@ -7922,7 +7923,8 @@ impl SettingsWindow {
                         crate::settings::AliasSource::Gmail => {
                             t!("settings-addresses-via", server = &alias.relay).to_string()
                         }
-                        crate::settings::AliasSource::Jmap => {
+                        crate::settings::AliasSource::Jmap
+                        | crate::settings::AliasSource::Proton => {
                             t!("settings-addresses-from-server", server = &server_name).to_string()
                         }
                         crate::settings::AliasSource::Typed => String::new(),
@@ -7987,7 +7989,7 @@ impl SettingsWindow {
                         .into_any_element()
                     }
                 }
-                crate::settings::AliasSource::Jmap => pill(
+                crate::settings::AliasSource::Jmap | crate::settings::AliasSource::Proton => pill(
                     t,
                     &t!("settings-addresses-from-server", server = &server_name),
                     t.violet,
@@ -12176,11 +12178,15 @@ fn lifted_row(
 enum Provider {
     Gmail,
     Microsoft,
+    Proton,
     Other,
 }
 
 /// The account's provider, and the words for its tooltip.
 fn provider_of(account: &crate::settings::AccountRef) -> (Provider, String) {
+    if account.proton {
+        return (Provider::Proton, "Proton Mail".into());
+    }
     if let Some(server) = &account.jmap {
         return (Provider::Other, jmap_provider(server).into());
     }
@@ -12246,6 +12252,7 @@ fn provider_logo(t: &Theme, kind: Provider, size: f32) -> AnyElement {
                 )
                 .into_any_element()
         }
+        Provider::Proton => crate::app::add_account::proton_logo(size).into_any_element(),
         Provider::Other => icon("mail", size, t.text2).into_any_element(),
     }
 }
@@ -12831,6 +12838,7 @@ mod provider_tests {
             oauth: oauth.map(str::to_string),
             aliases: Vec::new(),
             jmap: None,
+            proton: false,
             own: Default::default(),
         }
     }

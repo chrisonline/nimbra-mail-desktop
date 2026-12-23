@@ -183,6 +183,7 @@ impl Nimbra {
             .filter_map(|a| match a.kind() {
                 AccountKind::Gmail => Some((a, AliasSource::Gmail)),
                 AccountKind::Jmap => Some((a, AliasSource::Jmap)),
+                AccountKind::Proton => Some((a, AliasSource::Proton)),
                 AccountKind::Imap | AccountKind::Microsoft => None,
             })
             .filter(|(a, _)| {

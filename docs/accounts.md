@@ -1,9 +1,10 @@
 # Connecting your mail
 
-Nimbra works with Gmail and Google Workspace, Outlook.com and Microsoft 365, Fastmail and any JMAP server, and any IMAP account. Add one from the welcome screen, or later from **Settings › Accounts**.
+Nimbra works with Gmail and Google Workspace, Outlook.com and Microsoft 365, Fastmail and any JMAP server, Proton Mail, and any IMAP account. Add one from the welcome screen, or later from **Settings › Accounts**.
 
 - [Gmail](#gmail)
 - [Gmail while Google reviews Nimbra](#gmail-while-google-reviews-nimbra)
+- [Proton Mail](#proton-mail)
 - [Other providers](#other-providers)
 - [Several accounts](#several-accounts)
 
@@ -46,6 +47,18 @@ So new Gmail accounts are added with an [app password](https://nimbra.me/help/ap
 App passwords need 2-Step Verification on. Work and school accounts, accounts with Advanced Protection, and accounts that use only security keys can't make one, so a new Google Workspace account can't be added until the review is done.
 
 Keep the last places for Google and the CASA lab, which may need to sign in during the review: test with accounts that have signed in before. When Google has verified Nimbra, set `GOOGLE_SIGN_IN_FOR_NEW` to `true`. The Google card, the welcome screen and a Gmail address with no password go back to Google's page, and this section can go.
+
+## Proton Mail
+
+**Add account › Proton Mail** signs in to Proton itself, without Proton Mail Bridge. Type your address and password. Proton may then ask for more, one step at a time:
+
+- **A CAPTCHA.** Nimbra's button opens Proton's page in your browser. Solve it there, then come back and select **Add**.
+- **A code**, if the account has two-step sign-in: the one your authenticator app shows. An account with only a security key can't sign in here yet.
+- **The mailbox password**, if the account has two passwords.
+
+The password is never sent: Proton gets proof that you know it. The keychain keeps Proton's session and what unlocks your keys, not the password, and mail is decrypted and encrypted on this computer. A list shows the start of each message once it has been downloaded, as Proton can't send it. Your folders and labels show in sections of their own, and the account's other addresses can be sent from. When Proton ends the session, Nimbra asks you to sign in again.
+
+Not yet: checking a sender's signature, and searching the text of mail that isn't on this computer (Proton can't read it, so its search covers subjects and people). An account that uses Bridge keeps working as it is, as an IMAP account.
 
 ## Other providers
 

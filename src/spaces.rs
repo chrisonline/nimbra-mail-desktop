@@ -219,6 +219,7 @@ fn plain_account(id: &str, email: &str) -> crate::settings::AccountRef {
         oauth: None,
         aliases: Vec::new(),
         jmap: None,
+        proton: false,
         own: Default::default(),
         shared_mailboxes: Vec::new(),
         space: None,

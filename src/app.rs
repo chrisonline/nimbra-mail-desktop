@@ -46,7 +46,7 @@ mod selection;
 use selection::ReaderSelection;
 
 #[path = "add_account.rs"]
-mod add_account;
+pub(crate) mod add_account;
 use add_account::AccountSheet;
 pub(crate) use add_account::link_bindings as account_link_bindings;
 
@@ -129,6 +129,8 @@ mod drag_threads;
 #[path = "attachment_flags.rs"]
 mod attachment_flags;
 use attachment_flags::FilesAsked;
+#[path = "previews.rs"]
+mod previews;
 
 #[path = "finder.rs"]
 mod finder;
@@ -1087,6 +1089,8 @@ pub struct Nimbra {
     files_asked: HashSet<FilesAsked>,
     /// Accounts with a run of rows being asked about (`attachment_flags`): one at a time.
     files_asking: HashSet<String>,
+    /// Proton rows whose preview was read from their messages (`previews`).
+    previews: previews::Previews,
     /// The message whose full header (all recipients, date) is expanded: thread id and
     /// message index (0 is the latest).
     details: Option<(String, usize)>,
@@ -2289,6 +2293,7 @@ impl Nimbra {
             zero_seen: None,
             files_asked: HashSet::new(),
             files_asking: HashSet::new(),
+            previews: Default::default(),
             day_ends: None,
             day_timer: None,
             finder_open: false,
@@ -3316,6 +3321,7 @@ impl Nimbra {
                 }
                 // Gmail rows shown that do not say whether they have files: asked apart.
                 this.ask_attachment_flags(cx);
+                this.ask_previews(cx);
             })
             .detach();
             this.connect(false, cx);
@@ -4244,6 +4250,8 @@ impl Nimbra {
             self.status = Status::SignedOut;
             self.say_failure(if self.is_microsoft(&self.account_id) {
                 t!("app-microsoft-expired")
+            } else if self.kind_of(&self.account_id) == Some(AccountKind::Proton) {
+                t!("app-proton-expired")
             } else if self.jmap_password(&self.account_id) {
                 t!("app-password-refused")
             } else if self.kind_of(&self.account_id) == Some(AccountKind::Jmap) {
@@ -4818,6 +4826,7 @@ impl Nimbra {
         let own_servers = self.own_servers();
         let jmap = self.kind_of(&self.account_id) == Some(AccountKind::Jmap);
         let jmap_password = jmap && self.jmap_password(&self.account_id);
+        let proton = self.kind_of(&self.account_id) == Some(AccountKind::Proton);
         let gmail_password = servers.is_some_and(|s| s.is_gmail());
         let microsoft = self.is_microsoft(&self.account_id);
         // No account yet, while Google's sign-in is closed to new accounts: Gmail comes in
@@ -4848,6 +4857,11 @@ impl Nimbra {
                 Status::SignedOut if jmap => (
                     t!("app-status-sign-in-again"),
                     t!("app-status-jmap-token"),
+                    Some(t!("app-status-sign-in")),
+                ),
+                Status::SignedOut if proton => (
+                    t!("app-status-sign-in-again"),
+                    t!("app-proton-expired"),
                     Some(t!("app-status-sign-in")),
                 ),
                 Status::SignedOut if own_servers => (
@@ -5105,7 +5119,7 @@ impl Nimbra {
         })
     }
 
-    /// The status screen's tile: who it signs in with (Google's or Microsoft's logo), or
+    /// The status screen's tile: who it signs in with (Google's, Microsoft's or Proton's logo), or
     /// what it is doing (a key for a password or token, the alert on a failure, a lock
     /// while it waits for the keyring, the inbox while it fetches), with a turning badge
     /// while it waits on something.
@@ -5113,6 +5127,7 @@ impl Nimbra {
         let microsoft = self.is_microsoft(&self.account_id);
         let jmap = self.kind_of(&self.account_id) == Some(AccountKind::Jmap);
         let google = !microsoft && !jmap && !self.own_servers();
+        let proton = self.kind_of(&self.account_id) == Some(AccountKind::Proton);
         let glyph = |name: &'static str, color: Hsla| StatusHero {
             face: StatusFace::Icon(name),
             color,
@@ -5129,6 +5144,8 @@ impl Nimbra {
                     logo(StatusFace::Microsoft)
                 } else if google {
                     logo(StatusFace::Google)
+                } else if proton {
+                    logo(StatusFace::Proton)
                 } else {
                     glyph("key", t.violet)
                 };
@@ -5181,6 +5198,10 @@ impl Nimbra {
             StatusFace::Microsoft => (
                 empty_space::Face::Raised,
                 add_account::microsoft_logo((glyph / 2.).floor() - 1.).into_any_element(),
+            ),
+            StatusFace::Proton => (
+                empty_space::Face::Raised,
+                add_account::proton_logo(glyph).into_any_element(),
             ),
         };
         let badge = hero.busy.then(|| {
@@ -5289,6 +5310,7 @@ enum StatusFace {
     Icon(&'static str),
     Google,
     Microsoft,
+    Proton,
 }
 
 /// The status screen's tile: its face, its colour (the halo and the wash), and whether a

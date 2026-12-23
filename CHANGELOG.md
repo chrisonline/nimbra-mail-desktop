@@ -1,5 +1,10 @@
 # Nimbra changelog
 
+## [Unreleased]
+
+### New
+- **Proton Mail without Bridge.** Add account has a Proton Mail card: sign in with your address and password, and with the authenticator code or mailbox password if your account has them. When Proton asks for a CAPTCHA, Nimbra opens its page in the browser. Your folders, labels and addresses come along, and your mail is decrypted on this computer.
+
 ## [0.1.83] - 2026-12-23
 
 ### New

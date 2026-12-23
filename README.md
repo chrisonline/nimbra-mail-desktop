@@ -159,6 +159,7 @@ Six color sets, each in light and dark, and the list laid out your way: beside t
 | --- | --- |
 | Gmail, Google Workspace | IMAP and SMTP with an [app password](https://nimbra.me/help/app-passwords#gmail) while Google reviews Nimbra; accounts that signed in with Google before keep the Gmail API |
 | Outlook.com, Hotmail, Microsoft 365 | IMAP and SMTP, signed in with Microsoft (OAuth, XOAUTH2) |
+| Proton Mail | Proton, with the address and password, without Bridge |
 | Fastmail, Stalwart, any JMAP server | JMAP, with an API token or the password |
 | iCloud, Yahoo, Zoho, any other | IMAP and SMTP, with the password or an app password |
 

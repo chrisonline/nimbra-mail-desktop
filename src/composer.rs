@@ -8539,6 +8539,7 @@ mod tests {
             oauth: None,
             aliases: Vec::new(),
             jmap: None,
+            proton: false,
             own: Default::default(),
         };
         for (address, name) in aliases {

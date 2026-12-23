@@ -53,11 +53,28 @@ accounts-add-account = Konto hinzufügen
 accounts-card-google = Gmail und Google Workspace. Anmeldung auf der Seite von Google.
 accounts-card-google-app-password = Gmail, mit einem App-Passwort aus deinem Google-Konto.
 accounts-card-microsoft = Outlook.com, Hotmail und Microsoft 365. Anmeldung auf der Seite von Microsoft.
+accounts-card-proton = Proton Mail ohne Bridge. Deine E-Mails werden auf diesem { -device } entschlüsselt.
 accounts-card-other = Fastmail, iCloud, Zoho oder deine eigene Domain. Nimbra findet die Server.
 accounts-fastmail-title = Fastmail meldet sich mit einem API-Token an
 accounts-fastmail-body = Erstelle eins in den Einstellungen von Fastmail, mit Zugriff auf Mail und auf Email submission, damit Nimbra senden kann. Dein Passwort bleibt bei Fastmail.
 accounts-jmap-title = Dieser Server hat JMAP
 accounts-jmap-body = Melde dich mit deinem Passwort an. Wenn dein Anbieter App-Passwörter oder API-Schlüssel anbietet, geht auch eines davon.
+# Proton's form, over its fields: first, then what Proton asks for besides, one at a time.
+accounts-proton-title = Nimbra öffnet Proton Mail ohne Bridge
+accounts-proton-body = Dein Passwort wird nicht gesendet: Proton bekommt nur den Beweis, dass du es kennst. Deine E-Mails werden auf diesem { -device } entschlüsselt.
+accounts-proton-human-title = Proton möchte wissen, dass du ein Mensch bist
+accounts-proton-human-body = Löse das CAPTCHA auf der Seite von Proton, komm dann zurück und mach hier weiter.
+accounts-proton-human-open = Seite von Proton öffnen
+accounts-proton-code-title = Anmeldung in zwei Schritten
+accounts-proton-code-body = Gib den Code ein, den deine Authenticator-App für Proton anzeigt.
+accounts-proton-code = Code
+accounts-proton-mailbox-title = Dieses Postfach hat ein eigenes Passwort
+accounts-proton-mailbox-body = Dein Proton-Konto nutzt zwei Passwörter. Gib das zweite ein, das deine E-Mails entsperrt.
+accounts-proton-mailbox = Postfach-Passwort
+accounts-proton-wrong-password = Proton hat diese Adresse und dieses Passwort nicht angenommen. Prüfe beides und versuche es noch einmal.
+accounts-proton-wrong-code = Dieser Code hat nicht funktioniert. Gib den ein, der gerade angezeigt wird.
+accounts-proton-wrong-mailbox-password = Dieses Passwort entsperrt das Postfach nicht. Versuche es noch einmal.
+accounts-proton-security-key = Dieses Konto meldet sich nur mit einem Sicherheitsschlüssel an, den Nimbra noch nicht nutzen kann. Richte in den Einstellungen von Proton eine Authenticator-App ein und versuche es dann noch einmal.
 accounts-jmap-foreign = Der für { $asked } angegebene JMAP-Server ist { $name }, der zu einer anderen Organisation gehört. Vielleicht gibt sich jemand als dein Anbieter aus, um an dein Passwort zu kommen. Fahre mit diesem Server nur fort, wenn dein Anbieter ihn dir genannt hat.
 accounts-make-api-token = API-Token erstellen
 accounts-google-review-title = Google prüft Nimbra noch
@@ -106,6 +123,12 @@ accounts-finish-microsoft = Schließe die Anmeldung bei Microsoft in deinem Brow
 accounts-checking-token = Server wird gesucht und Token geprüft …
 accounts-checking-jmap-password = Server wird gesucht und Passwort geprüft …
 accounts-checking-password = Server werden gesucht und Passwort geprüft …
+accounts-checking-proton = Anmeldung bei Proton …
+accounts-kept-proton = Gespeichert { $os ->
+        [macos] in deinem Schlüsselbund
+        [windows] in der Windows-Anmeldeinformationsverwaltung
+       *[linux] in deinem Anmelde-Schlüsselbund
+    }: was deine E-Mails entsperrt, nicht dein Passwort.
 accounts-kept-token = Gespeichert { $os ->
         [macos] im Schlüsselbund deines Mac
         [windows] in der Windows-Anmeldeinformationsverwaltung

@@ -381,3 +381,50 @@ fn a_sender_is_blocked_from_the_list_and_unblocked_by_undo() {
     settle(cx);
     assert!(blocked(&nimbra, cx).is_empty());
 }
+
+#[test]
+fn proton_rows_get_their_previews_from_their_messages() {
+    let mut app = gpui::TestAppContext::single();
+    let fake = Fake::new("me@proton.me");
+    let now = chrono::Utc::now().timestamp_millis();
+    for i in 0..THREADS {
+        let at = now - (i as i64 + 1) * 60_000;
+        fake.add_message(&format!("t{i}"), &format!("m{i}"), &["INBOX"], at);
+    }
+    // As Proton lists them: without a snippet.
+    for thread in fake.threads.lock().unwrap().iter_mut() {
+        thread.snippet.clear();
+    }
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    settle(cx);
+    let without = |nimbra: &Nimbra| {
+        let mails = nimbra.mails.iter();
+        mails.filter(|mail| mail.preview().is_empty()).count()
+    };
+    nimbra.update(cx, |nimbra, cx| {
+        assert!(nimbra.mails.len() == THREADS && without(nimbra) > 0);
+        nimbra.settings.accounts[0].proton = true;
+        fake.offline.store(true, SeqCst);
+        cx.notify();
+    });
+    settle(cx);
+    // Offline: left for later, not taken for read.
+    nimbra.update(cx, |nimbra, cx| {
+        assert!(without(nimbra) > 0);
+        fake.offline.store(false, SeqCst);
+        nimbra.previews = Default::default();
+        cx.notify();
+    });
+    settle(cx);
+    nimbra.read_with(cx, |nimbra, _| {
+        assert_eq!(nimbra.mails[FAR].preview(), format!("Snippet m{FAR}"));
+        assert!(!nimbra.mails[FAR].loaded);
+        assert_eq!(without(nimbra), 0);
+    });
+    // Kept with the mail: a list read again has them, with nothing fetched.
+    let asked = fake.downloaded.load(SeqCst);
+    nimbra.update(cx, |nimbra, _| nimbra.previews = Default::default());
+    list_again(&nimbra, cx);
+    nimbra.read_with(cx, |nimbra, _| assert_eq!(without(nimbra), 0));
+    assert_eq!(fake.downloaded.load(SeqCst), asked);
+}

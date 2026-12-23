@@ -53,11 +53,28 @@ accounts-add-account = Add account
 accounts-card-google = Gmail and Google Workspace. Sign in on Google’s page.
 accounts-card-google-app-password = Gmail, with an app password from your Google Account.
 accounts-card-microsoft = Outlook.com, Hotmail and Microsoft 365. Sign in on Microsoft’s page.
+accounts-card-proton = Proton Mail without Bridge. Your mail is decrypted on this { -device }.
 accounts-card-other = Fastmail, iCloud, Zoho or your own domain. Nimbra finds the servers.
 accounts-fastmail-title = Fastmail signs in with an API token
 accounts-fastmail-body = Make one in Fastmail’s settings with access to Mail, and to Email submission so Nimbra can send. Your password stays with Fastmail.
 accounts-jmap-title = This server has JMAP
 accounts-jmap-body = Sign in with your password. Where your provider makes app passwords or API keys, one of those works too.
+# Proton's form, over its fields: first, then what Proton asks for besides, one at a time.
+accounts-proton-title = Nimbra opens Proton Mail without Bridge
+accounts-proton-body = Your password isn’t sent: Proton only gets proof that you know it. Your mail is decrypted on this { -device }.
+accounts-proton-human-title = Proton wants to know you’re a person
+accounts-proton-human-body = Solve the CAPTCHA on Proton’s page, then come back and go on here.
+accounts-proton-human-open = Open Proton’s page
+accounts-proton-code-title = Two-step sign-in
+accounts-proton-code-body = Type the code your authenticator app shows for Proton.
+accounts-proton-code = Code
+accounts-proton-mailbox-title = This mailbox has its own password
+accounts-proton-mailbox-body = Your Proton account uses two passwords. Type the second one, which unlocks your mail.
+accounts-proton-mailbox = Mailbox password
+accounts-proton-wrong-password = Proton didn’t take this address and password. Check both and try again.
+accounts-proton-wrong-code = That code didn’t work. Type the one showing now.
+accounts-proton-wrong-mailbox-password = That password doesn’t unlock this mailbox. Try again.
+accounts-proton-security-key = This account signs in with a security key only, which Nimbra can’t use yet. Add an authenticator app in Proton’s settings, then try again.
 # A JMAP server only DNS names, of another organization than the address. $asked: the
 # address's domain; $name: the server. Its button is accounts-certificate-use-host.
 accounts-jmap-foreign = The JMAP server listed for { $asked } is { $name }, which belongs to another organization. Someone may be posing as your provider to get your password. Continue with that server only if your provider gave it to you.
@@ -108,6 +125,12 @@ accounts-finish-microsoft = Finish signing in with Microsoft in your browser…
 accounts-checking-token = Finding the server and checking the token…
 accounts-checking-jmap-password = Finding the server and checking the password…
 accounts-checking-password = Finding the servers and checking the password…
+accounts-checking-proton = Signing in to Proton…
+accounts-kept-proton = Kept in { $os ->
+        [macos] your keychain
+        [windows] Windows Credential Manager
+       *[linux] your login keyring
+    }: what unlocks your mail, not your password.
 accounts-kept-token = Kept in { $os ->
         [macos] your Mac’s keychain
         [windows] Windows Credential Manager

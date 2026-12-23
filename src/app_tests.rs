@@ -84,6 +84,7 @@ pub(super) fn account(
         oauth: None,
         aliases: Vec::new(),
         jmap: None,
+        proton: false,
         own: Default::default(),
     }
 }

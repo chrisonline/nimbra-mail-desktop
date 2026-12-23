@@ -734,6 +734,7 @@ fn kind_logo(t: &Theme, kind: AccountKind) -> AnyElement {
     let provider = match kind {
         AccountKind::Gmail | AccountKind::GmailImap => Provider::Gmail,
         AccountKind::Microsoft => Provider::Microsoft,
+        AccountKind::Proton => Provider::Proton,
         AccountKind::Jmap | AccountKind::Imap => Provider::Other,
     };
     provider_logo(t, provider, 14.)

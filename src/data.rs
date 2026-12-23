@@ -1080,6 +1080,7 @@ mod tests {
             oauth: None,
             aliases: Vec::new(),
             jmap: None,
+            proton: false,
             space: None,
             own: Default::default(),
         };

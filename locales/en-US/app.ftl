@@ -64,6 +64,7 @@ app-another-sign-in-expired = The sign-in for another account expired. Switch to
 # Windows: a portable copy on a drive with no access lists (FAT, exFAT), shown once.
 app-portable-unguarded = Nimbra couldn’t keep its folders on this drive private to you. Other people who use this PC can open and change them.
 app-microsoft-expired = Your Microsoft sign-in expired. Sign in again to continue.
+app-proton-expired = Proton ended this sign-in. Sign in again to continue.
 app-password-refused = The server stopped taking this account’s password. Sign in again to continue.
 app-token-refused = The server stopped taking this account’s API token. Sign in again to continue.
 app-google-expired = Your Google sign-in expired. Connect again to continue.

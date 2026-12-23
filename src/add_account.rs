@@ -8,7 +8,7 @@
 //! the same form: once the address is typed (it leaves its field) and found to have JMAP,
 //! the password field takes a token instead, with "Use a password instead" to go on over
 //! IMAP. A new account starts at the cards (Google, Microsoft, another address); the
-//! forms are behind them.
+//! forms are behind them. Proton Mail has a card and a form of its own (`proton`).
 
 use super::*;
 use crate::discover::Found;
@@ -26,6 +26,8 @@ mod convert;
 mod foreign;
 #[path = "add_account/jmap_url.rs"]
 mod jmap_url;
+#[path = "add_account/proton.rs"]
+mod proton;
 pub(super) use convert::{finish_interrupted_switch, upgrade_domain};
 use jmap_url::{FASTMAIL_SESSION, JmapUrlError, normalize_jmap_url};
 
@@ -33,6 +35,14 @@ fn next_attempt() -> u64 {
     use std::sync::atomic::{AtomicU64, Ordering};
     static NEXT: AtomicU64 = AtomicU64::new(1);
     NEXT.fetch_add(1, Ordering::Relaxed)
+}
+
+/// Proton Mail's envelope, `size` wide: a PNG made from `assets/proton.svg`
+/// (`rsvg-convert -w 64 assets/proton.svg -o assets/proton.png`), as `GOOGLE_LOGO` is.
+pub(crate) fn proton_logo(size: f32) -> gpui::Img {
+    static LOGO: std::sync::LazyLock<Arc<gpui::Image>> =
+        std::sync::LazyLock::new(|| crate::ui::png(include_bytes!("../assets/proton.png")));
+    gpui::img(LOGO.clone()).w(dp(size)).h(dp(size * 52. / 64.))
 }
 
 /// Google’s "G", in its colours, for the Add account cards. A PNG made from
@@ -56,6 +66,9 @@ pub(super) const GOOGLE_SIGN_IN_FOR_NEW: bool = false;
 
 /// The narrowest a server's host field gets before its port and security wrap under it.
 const SERVER_HOST_MIN_W: f32 = 180.;
+
+/// What Proton's card and form are called.
+const PROTON: &str = "Proton Mail";
 
 /// Fastmail's page for making an API token.
 const FASTMAIL_TOKENS: &str = "https://app.fastmail.com/settings/security/tokens";
@@ -84,8 +97,8 @@ pub(super) struct AccountSheet {
     /// The first step, for a new account: Google, Microsoft or another address, as cards.
     /// Another address shows the form, with Back.
     choosing: bool,
-    /// The cards' Tab stops (Google, Microsoft, another address).
-    choices: [FocusHandle; 3],
+    /// The cards' Tab stops (Google, Microsoft, another address, Proton).
+    choices: [FocusHandle; 4],
     /// The form is for Gmail with an app password (the Google card, while Google's own
     /// sign-in is closed to new accounts).
     gmail: bool,
@@ -94,6 +107,10 @@ pub(super) struct AccountSheet {
     /// server's takes the password, or an API key where the server makes them.
     jmap: bool,
     conversion: Option<convert::Conversion>,
+    /// The form is Proton's, and what it asks for.
+    proton: Option<proton::Form>,
+    /// What Proton asks for after the password: a code, or the mailbox's own password.
+    second: Entity<TextInput>,
     /// The JMAP form is Fastmail's: its title, the button to its page for a token, and a
     /// token, not a password. Kept after "Use a password instead", for the link back.
     fastmail: bool,
@@ -305,6 +322,7 @@ impl Nimbra {
         let smtp_host = field(cx, "smtp.example.com");
         let smtp_port = field(cx, "465");
         let smtp_username = field(cx, "");
+        let second = field(cx, "");
         let smtp_password = field(cx, &t!("accounts-password-hint"));
         smtp_password.update(cx, |input, _| input.set_secret(true));
         let mut smtp_login = false;
@@ -312,12 +330,16 @@ impl Nimbra {
         let mut security = (Security::Tls, Security::Tls);
         let mut certificates = (None, None);
         let (mut jmap, mut fastmail) = (false, false);
+        let mut proton = None;
         if let Some(account) = for_account
             .as_deref()
             .and_then(|id| self.settings.accounts.iter().find(|a| a.id == id))
         {
             let address = account.email.clone();
             email.update(cx, |input, cx| input.set(address, usize::MAX, cx));
+            if account.kind() == Kind::Proton {
+                proton = Some(proton::Form::default());
+            }
             if let Some(server) = &account.jmap {
                 (jmap, fastmail) = (true, server.is_fastmail());
                 let hint = if fastmail {
@@ -388,11 +410,13 @@ impl Nimbra {
             &smtp_port,
             &smtp_username,
             &smtp_password,
+            &second,
         ]
         .into_iter()
         .map(|input| cx.subscribe(input, enter))
         .collect();
         let choices = [
+            cx.focus_handle().tab_stop(true),
             cx.focus_handle().tab_stop(true),
             cx.focus_handle().tab_stop(true),
             cx.focus_handle().tab_stop(true),
@@ -417,6 +441,8 @@ impl Nimbra {
             gmail: false,
             jmap,
             conversion: None,
+            proton,
+            second,
             fastmail,
             looked_up: None,
             discovered_jmap: None,
@@ -526,7 +552,8 @@ impl Nimbra {
         let Some(sheet) = &mut self.account_sheet else {
             return;
         };
-        if sheet.busy && !sheet.microsoft {
+        // Proton's sign-in goes on with what it was given.
+        if sheet.busy && !sheet.microsoft && sheet.proton.is_none() {
             sheet.busy = false;
             sheet.attempt = next_attempt();
             cx.notify();
@@ -611,6 +638,10 @@ impl Nimbra {
             return;
         };
         if sheet.busy {
+            return;
+        }
+        if sheet.proton.is_some() {
+            self.proton_continue(cx);
             return;
         }
         let email = sheet.email.read(cx).text().trim().to_string();
@@ -1107,6 +1138,7 @@ impl Nimbra {
                     oauth,
                     aliases: Vec::new(),
                     jmap: None,
+                    proton: false,
                     own: Default::default(),
                 });
                 self.settings
@@ -1298,6 +1330,7 @@ impl Nimbra {
                     oauth: None,
                     aliases: Vec::new(),
                     jmap: Some(server),
+                    proton: false,
                     own: Default::default(),
                 };
                 self.settings.accounts.push(account.clone());
@@ -1342,6 +1375,7 @@ impl Nimbra {
         } else {
             match () {
                 _ if asking_again => t!("app-status-sign-in-again"),
+                _ if sheet.proton.is_some() => PROTON.into(),
                 _ if sheet.gmail => "Gmail".into(),
                 _ if sheet.jmap && sheet.fastmail => "Fastmail".into(),
                 _ if sheet.jmap && !sheet.manual => "JMAP".into(),
@@ -1404,7 +1438,7 @@ impl Nimbra {
                 .gap(dp(14.))
                 .child(heading(20.))
                 // Signing in again to a JMAP account still says where a new token is made.
-                .when(!asking_again || sheet.jmap, |d| {
+                .when(!asking_again || sheet.jmap || sheet.proton.is_some(), |d| {
                     d.child(self.account_form_lede(t, cx))
                 })
                 .child(self.account_fields(t, cx))
@@ -1532,6 +1566,7 @@ impl Nimbra {
             _ if sheet.conversion.is_some() => (accounts, t!("accounts-convert-jmap")),
             _ if sheet.for_account.is_some() => (accounts, t!("app-status-sign-in-again")),
             _ if sheet.choosing => (accounts, add),
+            _ if sheet.proton.is_some() => (add, PROTON.into()),
             _ if sheet.gmail => (add, "Gmail".into()),
             _ if sheet.jmap && sheet.fastmail => (add, "Fastmail".into()),
             _ if sheet.jmap && !sheet.manual => (add, "JMAP".into()),
@@ -1567,7 +1602,14 @@ impl Nimbra {
         };
         // What a screen reader calls each field: the words over it, and for the servers'
         // second user name, password and ports, which server they are for.
+        let ask = sheet.proton.as_ref().map(|form| form.ask);
+        let second_label = if ask == Some(proton::Ask::MailboxPassword) {
+            t!("accounts-proton-mailbox")
+        } else {
+            t!("accounts-proton-code")
+        };
         for (input, label) in [
+            (&sheet.second, second_label.clone()),
             (&sheet.email, t!("accounts-email")),
             (&sheet.password, password_label.clone()),
             (&sheet.jmap_url, t!("accounts-jmap-server")),
@@ -1785,10 +1827,14 @@ impl Nimbra {
             .flex()
             .flex_col()
             .gap(dp(14.))
-            .when(sheet.conversion.is_none(), |d| {
+            .when(sheet.asks_email(), |d| {
                 d.child(field(&t!("accounts-email"), &sheet.email))
             })
-            .child(field(&password_label, &sheet.password))
+            .child(if sheet.asks_second() {
+                field(&second_label, &sheet.second)
+            } else {
+                field(&password_label, &sheet.password)
+            })
             .when(sheet.manual, |d| {
                 d.when(!asking_again && !sheet.gmail, |d| {
                     d.child(self.protocol_switch(t, cx))
@@ -1871,6 +1917,8 @@ impl Nimbra {
                 None => {
                     let status = match () {
                         _ if sheet.microsoft => t!("accounts-finish-microsoft"),
+                        _ if sheet.busy && sheet.proton.is_some() => t!("accounts-checking-proton"),
+                        _ if sheet.proton.is_some() => t!("accounts-kept-proton"),
                         _ if sheet.busy && sheet.jmap && sheet.fastmail => {
                             t!("accounts-checking-token")
                         }
@@ -1931,21 +1979,22 @@ impl Nimbra {
                     [
                         // Next to Add, help with app passwords: on the section for the
                         // address's provider, when it is one the page covers.
-                        (!sheet.microsoft && sheet.conversion.is_none()).then(|| {
-                            let url = help_for(
-                                &sheet.email.read(cx).text(),
-                                sheet.jmap && sheet.fastmail,
-                            );
-                            stop(
-                                button(t, ButtonKind::Ghost, &t!("accounts-help"), None)
-                                    .id("account-help")
-                                    .a11y_button(t!("accounts-help"))
-                                    .press_soft()
-                                    .on_click(move |_, _, cx| cx.open_url(&url)),
-                                1,
-                            )
-                            .into_any_element()
-                        }),
+                        (!sheet.microsoft && sheet.conversion.is_none() && sheet.proton.is_none())
+                            .then(|| {
+                                let url = help_for(
+                                    &sheet.email.read(cx).text(),
+                                    sheet.jmap && sheet.fastmail,
+                                );
+                                stop(
+                                    button(t, ButtonKind::Ghost, &t!("accounts-help"), None)
+                                        .id("account-help")
+                                        .a11y_button(t!("accounts-help"))
+                                        .press_soft()
+                                        .on_click(move |_, _, cx| cx.open_url(&url)),
+                                    1,
+                                )
+                                .into_any_element()
+                            }),
                         Some(
                             stop(
                                 if sheet.busy {
@@ -3345,6 +3394,7 @@ fn back_on(settings: &Settings, email: &str, kind: Kind) -> Option<String> {
 enum Choice {
     Google,
     Microsoft,
+    Proton,
     Other,
 }
 
@@ -3355,6 +3405,7 @@ impl Choice {
             Choice::Google => 0,
             Choice::Microsoft => 1,
             Choice::Other => 2,
+            Choice::Proton => 3,
         }
     }
 }
@@ -3376,7 +3427,7 @@ impl Nimbra {
         if self.microsoft.is_some() {
             choices.push(Choice::Microsoft);
         }
-        choices.push(Choice::Other);
+        choices.extend([Choice::Proton, Choice::Other]);
         choices
     }
 
@@ -3428,6 +3479,17 @@ impl Nimbra {
                 cx.notify();
             }
             Choice::Microsoft => self.continue_with_microsoft(cx),
+            Choice::Proton => {
+                sheet.choosing = false;
+                sheet.proton = Some(proton::Form::default());
+                sheet.error = None;
+                sheet
+                    .email
+                    .update(cx, |input, cx| input.set_placeholder("you@proton.me", cx));
+                let email = sheet.email.read(cx).focus_handle(cx);
+                self.account_sheet_focus(email);
+                cx.notify();
+            }
             Choice::Other => {
                 sheet.choosing = false;
                 sheet.error = None;
@@ -3493,6 +3555,7 @@ impl Nimbra {
             &sheet.smtp_port,
             &sheet.smtp_username,
             &sheet.smtp_password,
+            &sheet.second,
         ] {
             input.update(cx, |input, cx| input.set(String::new(), 0, cx));
         }
@@ -3505,8 +3568,9 @@ impl Nimbra {
         sheet.looked_up = None;
         sheet.discovered_jmap = None;
         sheet.chose_password = None;
-        if sheet.gmail || sheet.jmap {
+        if sheet.gmail || sheet.jmap || sheet.proton.is_some() {
             sheet.gmail = false;
+            sheet.proton = None;
             sheet.use_password(cx);
         }
         if sheet.busy {
@@ -3562,6 +3626,11 @@ impl Nimbra {
                         "Microsoft".into(),
                         t!("accounts-card-microsoft"),
                         microsoft_logo(9.).into_any_element(),
+                    ),
+                    Choice::Proton => (
+                        PROTON.into(),
+                        t!("accounts-card-proton"),
+                        proton_logo(21.).into_any_element(),
                     ),
                     Choice::Other => (
                         t!("accounts-another-address"),
@@ -3653,6 +3722,11 @@ impl Nimbra {
         let Some(sheet) = &self.account_sheet else {
             return div().into_any_element();
         };
+        if let Some(form) = &sheet.proton {
+            return self
+                .proton_lede(t, form, cx)
+                .unwrap_or_else(|| div().into_any_element());
+        }
         if sheet.jmap && (!sheet.manual || sheet.conversion.is_some()) {
             let actions = sheet.fastmail.then(|| {
                 link_button(
@@ -3849,7 +3923,7 @@ impl Nimbra {
         if sheet.gmail {
             return self.config.is_some();
         }
-        if sheet.for_account.is_some() || sheet.choosing || sheet.manual {
+        if sheet.for_account.is_some() || sheet.choosing || sheet.manual || sheet.proton.is_some() {
             return false;
         }
         true
@@ -3866,7 +3940,12 @@ impl Nimbra {
             Manual,
         }
         let sheet = self.account_sheet.as_ref()?;
-        if sheet.for_account.is_some() || sheet.choosing || sheet.gmail || sheet.manual {
+        if sheet.for_account.is_some()
+            || sheet.choosing
+            || sheet.gmail
+            || sheet.manual
+            || sheet.proton.is_some()
+        {
             return None;
         }
         let typed = sheet.email.read(cx).text().trim().to_lowercase();
@@ -4000,8 +4079,12 @@ impl AccountSheet {
     /// (`footer`: the one under the form shows).
     fn form_order(&self, footer: bool, cx: &App) -> Vec<FocusHandle> {
         let focus = |input: &Entity<TextInput>| input.read(cx).focus_handle(cx);
-        let mut order = vec![focus(&self.password)];
-        if self.conversion.is_none() {
+        let mut order = vec![focus(if self.asks_second() {
+            &self.second
+        } else {
+            &self.password
+        })];
+        if self.asks_email() {
             order.insert(0, focus(&self.email));
         }
         if self.manual {
@@ -4031,6 +4114,7 @@ impl AccountSheet {
         } else if (self.jmap && self.fastmail)
             || self.app_password().is_some()
             || self.certificate_fix().is_some()
+            || self.asks_human()
         {
             order.push(self.how.clone());
         }
@@ -4038,6 +4122,24 @@ impl AccountSheet {
             order.push(self.other_way.clone());
         }
         order
+    }
+
+    /// The address is typed here: not for a conversion, nor once Proton's sign-in has it.
+    fn asks_email(&self) -> bool {
+        self.conversion.is_none()
+            && !self.asks_second()
+            && (self.proton.is_none() || self.for_account.is_none())
+    }
+
+    /// Proton asks for a code or the mailbox's password, in place of the first fields.
+    fn asks_second(&self) -> bool {
+        self.proton.as_ref().is_some_and(|form| form.ask.second())
+    }
+
+    /// Proton asks for a CAPTCHA: the button to its page shows.
+    fn asks_human(&self) -> bool {
+        let form = self.proton.as_ref();
+        form.is_some_and(|form| form.ask == proton::Ask::Human)
     }
 
     /// The JMAP server of another organization agreed to for `email`, if one was.
@@ -4080,7 +4182,12 @@ impl AccountSheet {
     /// A new account's address form, not waiting on a check: where finding JMAP for the
     /// address typed may turn the password field into an API token.
     fn may_switch_to_token(&self) -> bool {
-        self.for_account.is_none() && !self.choosing && !self.gmail && !self.manual && !self.busy
+        self.for_account.is_none()
+            && self.proton.is_none()
+            && !self.choosing
+            && !self.gmail
+            && !self.manual
+            && !self.busy
     }
 
     /// Back to the password form from the JMAP one: the address stays, a token typed goes.
@@ -4539,6 +4646,7 @@ mod tests {
             oauth: None,
             aliases: Vec::new(),
             jmap: None,
+            proton: false,
             own: Default::default(),
         };
         let mut settings = Settings {
@@ -5452,6 +5560,7 @@ mod signing_in_again_tests {
             oauth: Some(crate::microsoft::PROVIDER.into()),
             aliases: Vec::new(),
             jmap: None,
+            proton: false,
             own: Default::default(),
         };
         let share = account
