@@ -1,11 +1,11 @@
 //! Signing in to Proton Mail in the Add account sheet: the address and password, then what
-//! Proton asks for besides: a CAPTCHA on its own page, an authenticator app's code, the
+//! Proton asks for besides: a CAPTCHA on its own page, a code it sends to the owner, an authenticator app's code, the
 //! mailbox's own password. The account is kept once its mailbox has been unlocked.
 
 use super::*;
 use nimbra_core::proton::{
-    HumanCheck, Mailbox, NeedsSecurityKey, Session, SignIn, Step, WrongCode, WrongMailboxPassword,
-    WrongPassword,
+    HumanCheck, Mailbox, NeedsSecurityKey, OwnerCheck, Session, SignIn, Step, WrongCode,
+    WrongMailboxPassword, WrongPassword,
 };
 
 /// What the form asks for now.
@@ -15,6 +15,8 @@ pub(super) enum Ask {
     Password,
     /// A CAPTCHA, on Proton's page: then the password goes again.
     Human,
+    /// The code Proton sent to an address or number kept with the account.
+    Owner,
     Code,
     MailboxPassword,
 }
@@ -22,7 +24,7 @@ pub(super) enum Ask {
 impl Ask {
     /// It is typed in the form's one other field, in place of the address and password.
     pub(super) fn second(self) -> bool {
-        matches!(self, Ask::Code | Ask::MailboxPassword)
+        matches!(self, Ask::Owner | Ask::Code | Ask::MailboxPassword)
     }
 }
 
@@ -32,6 +34,8 @@ pub(super) struct Form {
     pub(super) ask: Ask,
     /// Proton's page with the CAPTCHA.
     page: Option<String>,
+    /// Where Proton sent the owner's code.
+    sent_to: String,
     /// The sign-in so far; away while it is being gone on with.
     signing: Signing,
 }
@@ -42,8 +46,12 @@ struct Signing {
     ask: Ask,
     sign_in: Option<SignIn>,
     check: Option<HumanCheck>,
+    /// The check the code is for, and where the code went.
+    owner: Option<(OwnerCheck, String)>,
     /// Signed in, its mailbox still locked.
     session: Option<Session>,
+    /// What to unlock it with once a check is passed.
+    unlocking: String,
 }
 
 impl Drop for Signing {
@@ -67,35 +75,11 @@ impl Signing {
         second: &str,
     ) -> anyhow::Result<Option<Session>> {
         match self.ask {
-            Ask::Password | Ask::Human => {
-                if self.sign_in.is_none() {
-                    self.sign_in = Some(SignIn::start()?);
-                }
-                let sign_in = self.sign_in.as_mut().expect("just started");
-                // A solved CAPTCHA counts once.
-                match sign_in.password(email, password, self.check.take().as_ref()) {
-                    Ok(Step::Code) => {
-                        self.ask = Ask::Code;
-                        return Ok(None);
-                    }
-                    Ok(Step::Done) => {}
-                    Err(error) => match error.downcast::<HumanCheck>() {
-                        Ok(check) => {
-                            self.check = Some(check);
-                            self.ask = Ask::Human;
-                            return Ok(None);
-                        }
-                        Err(error) => {
-                            if !error.is::<WrongPassword>() {
-                                *self = Signing::default();
-                            }
-                            self.ask = Ask::Password;
-                            return Err(error);
-                        }
-                    },
-                }
-                self.signed_in(password)
+            Ask::Owner => {
+                self.owner_code(second)?;
+                self.checked(email, password)
             }
+            Ask::Password | Ask::Human => self.checked(email, password),
             Ask::Code => {
                 let Some(sign_in) = &mut self.sign_in else {
                     *self = Signing::default();
@@ -113,26 +97,103 @@ impl Signing {
         }
     }
 
+    /// The password sent, or the mailbox unlocked if already signed in, with the check that
+    /// was passed (a passed one counts once).
+    fn checked(&mut self, email: &str, password: &str) -> anyhow::Result<Option<Session>> {
+        if self.session.is_some() {
+            let unlocking = std::mem::take(&mut self.unlocking);
+            return self.unlock(&unlocking);
+        }
+        if self.sign_in.is_none() {
+            self.sign_in = Some(SignIn::start()?);
+        }
+        let sign_in = self.sign_in.as_mut().expect("just started");
+        match sign_in.password(email, password, self.check.take().as_ref()) {
+            Ok(Step::Code) => {
+                self.ask = Ask::Code;
+                Ok(None)
+            }
+            Ok(Step::Done) => self.signed_in(password),
+            Err(error) if error.is::<WrongPassword>() => {
+                self.ask = Ask::Password;
+                Err(error)
+            }
+            Err(error) => self.challenged(error).map(|()| None),
+        }
+    }
+
+    /// The check Proton wants first, if `error` is one, is asked for. Any other error ends
+    /// the sign-in.
+    fn challenged(&mut self, error: anyhow::Error) -> anyhow::Result<()> {
+        let error = match error.downcast::<HumanCheck>() {
+            Ok(check) => {
+                self.check = Some(check);
+                self.ask = Ask::Human;
+                return Ok(());
+            }
+            Err(error) => error,
+        };
+        let sent = match error.downcast::<OwnerCheck>() {
+            Ok(check) => self.send_code(check),
+            Err(error) => Err(error),
+        };
+        if sent.is_err() {
+            *self = Signing::default();
+        }
+        sent
+    }
+
+    /// Has Proton send the owner a code, and asks for it.
+    fn send_code(&mut self, check: OwnerCheck) -> anyhow::Result<()> {
+        let sent_to = match (&self.session, &self.sign_in) {
+            (Some(session), _) => Mailbox::send_code(session, &check)?,
+            (None, Some(sign_in)) => sign_in.send_code(&check)?,
+            (None, None) => anyhow::bail!(mail::Offline),
+        };
+        self.owner = Some((check, sent_to));
+        self.ask = Ask::Owner;
+        Ok(())
+    }
+
+    /// The code Proton sent to the owner. A wrong one is spent: another is sent.
+    fn owner_code(&mut self, code: &str) -> anyhow::Result<()> {
+        let Some((check, _)) = self.owner.clone() else {
+            *self = Signing::default();
+            anyhow::bail!(mail::Offline);
+        };
+        let passed = match (&self.session, &self.sign_in) {
+            (Some(session), _) => Mailbox::confirm_code(session, &check, code),
+            (None, Some(sign_in)) => sign_in.confirm_code(&check, code),
+            (None, None) => Err(anyhow::anyhow!(mail::Offline)),
+        };
+        match passed {
+            Ok(passed) => {
+                self.owner = None;
+                self.check = Some(passed);
+                Ok(())
+            }
+            Err(error) => {
+                if error.is::<WrongCode>() {
+                    self.send_code(check)?;
+                } else if !error.is::<mail::Offline>() {
+                    *self = Signing::default();
+                }
+                Err(error)
+            }
+        }
+    }
+
     fn signed_in(&mut self, password: &str) -> anyhow::Result<Option<Session>> {
         let Some(sign_in) = self.sign_in.take() else {
             anyhow::bail!(mail::Offline);
         };
         let two = sign_in.two_passwords();
         self.session = Some(sign_in.finish()?);
-        // Asked for if the mailbox does not open with the account's password.
-        self.ask = Ask::MailboxPassword;
         if two {
+            self.ask = Ask::MailboxPassword;
             return Ok(None);
         }
-        let unlocked = self.unlock(password);
-        // Not for its password: signed in from the start again.
-        if unlocked
-            .as_ref()
-            .is_err_and(|error| !error.is::<WrongMailboxPassword>())
-        {
-            *self = Signing::default();
-        }
-        unlocked
+        self.unlock(password)
     }
 
     fn unlock(&mut self, password: &str) -> anyhow::Result<Option<Session>> {
@@ -142,10 +203,25 @@ impl Signing {
         };
         let kept: Arc<std::sync::Mutex<Option<Session>>> = Arc::default();
         let keep = kept.clone();
-        Mailbox::unlock("", session, password, move |session| {
+        let keep = move |session: &Session| {
             *keep.lock().unwrap_or_else(|e| e.into_inner()) = Some(session.clone());
             Ok(())
-        })?;
+        };
+        let check = self.check.take();
+        if let Err(error) = Mailbox::unlock_checked("", session, password, check.as_ref(), keep) {
+            // Asked for in the form's one field, in place of the mailbox's password.
+            if error.is::<HumanCheck>() || error.is::<OwnerCheck>() {
+                self.unlocking = password.to_string();
+                return self.challenged(error).map(|()| None);
+            }
+            if error.is::<WrongMailboxPassword>() {
+                self.ask = Ask::MailboxPassword;
+            } else if self.ask != Ask::MailboxPassword || !error.is::<mail::Offline>() {
+                // Not for its password: signed in from the start again.
+                *self = Signing::default();
+            }
+            return Err(error);
+        }
         let session = kept.lock().unwrap_or_else(|e| e.into_inner()).take();
         *self = Signing::default();
         session
@@ -155,8 +231,10 @@ impl Signing {
 }
 
 /// Why Proton did not let the account in.
-fn explain(error: &anyhow::Error) -> SharedString {
-    if error.is::<WrongPassword>() {
+fn explain(error: &anyhow::Error, ask: Ask) -> SharedString {
+    if ask == Ask::Owner && error.is::<WrongCode>() {
+        t!("accounts-proton-wrong-owner-code")
+    } else if error.is::<WrongPassword>() {
         t!("accounts-proton-wrong-password")
     } else if error.is::<WrongCode>() {
         t!("accounts-proton-wrong-code")
@@ -187,6 +265,8 @@ impl Nimbra {
             && let Some(why) = already_here(&self.settings, &email, Kind::Proton)
         {
             Some(why)
+        } else if form.ask == Ask::Owner && second.trim().is_empty() {
+            Some(t!("accounts-proton-owner-type"))
         } else if form.ask == Ask::Code && second.trim().is_empty() {
             Some(t!("accounts-proton-code-body"))
         } else if password.is_empty() || (form.ask == Ask::MailboxPassword && second.is_empty()) {
@@ -242,6 +322,8 @@ impl Nimbra {
         let before = form.ask;
         form.ask = signing.ask;
         form.page = signing.check.as_ref().map(|check| check.url.clone());
+        let owner = signing.owner.as_ref();
+        form.sent_to = owner.map_or(String::new(), |(_, sent_to)| sent_to.clone());
         form.signing = signing;
         let ask = form.ask;
         if ask != before {
@@ -261,7 +343,7 @@ impl Nimbra {
             }
             outcome => {
                 if let Err(error) = outcome {
-                    sheet.error = Some(self::explain(&error).into());
+                    sheet.error = Some(self::explain(&error, ask).into());
                 }
                 let focus = if ask == Ask::Human {
                     // Its button opens the page: not opened unasked.
@@ -393,6 +475,14 @@ impl Nimbra {
                 t!("accounts-proton-human-title"),
                 t!("accounts-proton-human-body"),
             ),
+            Ask::Owner => (
+                t!("accounts-proton-owner-title"),
+                if form.sent_to.is_empty() {
+                    t!("accounts-proton-owner-type")
+                } else {
+                    t!("accounts-proton-owner-body", to = form.sent_to.as_str())
+                },
+            ),
             Ask::Code => (
                 t!("accounts-proton-code-title"),
                 t!("accounts-proton-code-body"),
@@ -464,6 +554,12 @@ mod tests {
             tree.find("TextInput", &t!("accounts-proton-code"))
                 .is_none()
         );
+        answer(&nimbra, cx, attempt, Ask::Owner, Ok(None));
+        let tree = A11yTree::of(cx);
+        tree.expect("TextInput", &t!("accounts-proton-code"));
+        answer(&nimbra, cx, attempt, Ask::Owner, Err(WrongCode.into()));
+        let tree = A11yTree::of(cx);
+        tree.expect("Alert", &t!("accounts-proton-wrong-owner-code"));
         answer(&nimbra, cx, attempt, Ask::Code, Ok(None));
         let tree = A11yTree::of(cx);
         tree.expect("TextInput", &t!("accounts-proton-code"));

@@ -65,6 +65,11 @@ accounts-proton-body = Your password isn’t sent: Proton only gets proof that y
 accounts-proton-human-title = Proton wants to know you’re a person
 accounts-proton-human-body = Solve the CAPTCHA on Proton’s page, then come back and go on here.
 accounts-proton-human-open = Open Proton’s page
+accounts-proton-owner-title = Proton checks that this account is yours
+# $to: where Proton sent the code, an address or number, partly hidden.
+accounts-proton-owner-body = Proton sent a code to { $to }. Type it here.
+accounts-proton-owner-type = Type the code Proton sent you.
+accounts-proton-wrong-owner-code = That code didn’t work. Proton sent you a new one.
 accounts-proton-code-title = Two-step sign-in
 accounts-proton-code-body = Type the code your authenticator app shows for Proton.
 accounts-proton-code = Code

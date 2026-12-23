@@ -53,6 +53,7 @@ Keep the last places for Google and the CASA lab, which may need to sign in duri
 **Add account › Proton Mail** signs in to Proton itself, without Proton Mail Bridge. Type your address and password. Proton may then ask for more, one step at a time:
 
 - **A CAPTCHA.** Nimbra's button opens Proton's page in your browser. Solve it there, then come back and select **Add**.
+- **A code it sends you,** to an address or number kept with your account.
 - **A code**, if the account has two-step sign-in: the one your authenticator app shows. An account with only a security key can't sign in here yet.
 - **The mailbox password**, if the account has two passwords.
 
