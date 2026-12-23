@@ -109,7 +109,7 @@ pub fn document(body: &str, images: bool) -> String {
 
 /// `document`, with `head` (the platform's own, made by the app) after the defaults and
 /// before the mail. Web addresses the mail writes out as text are links, as in the reader
-/// (`rich::link_bare_urls`).
+/// (`rich::link_bare_urls`). Mail nested too deep to be drawn is brought up (`shallow`).
 fn document_with(body: &str, images: bool, head: &str) -> String {
     let img = if images { "data: https:" } else { "data:" };
     format!(
@@ -120,7 +120,7 @@ fn document_with(body: &str, images: bool, head: &str) -> String {
          <meta http-equiv=\"x-dns-prefetch-control\" content=\"off\">\
          <style>{}</style><style>{DEFAULTS}</style>{head}{}",
         geist(),
-        without_loading_tags(&nimbra_core::rich::link_bare_urls(body))
+        without_loading_tags(&nimbra_core::rich::link_bare_urls(&shallow(body)))
     )
 }
 
@@ -535,6 +535,9 @@ pub fn follow_pressed_link(link: &str, account: Option<String>, window: gpui::An
     }
 }
 
+mod shallow;
+pub(crate) use shallow::shallow;
+
 #[cfg(all(target_os = "macos", not(test)))]
 mod macos;
 #[cfg(all(target_os = "macos", not(test)))]
@@ -698,6 +701,14 @@ mod tests {
             document("<p>hi</p>", false),
             document_with("<p>hi</p>", false, "")
         );
+    }
+
+    #[test]
+    fn mail_nested_deeper_than_a_view_draws_is_not_nested_in_the_page() {
+        let mail = "<div>".repeat(750) + "<p>Thank you!</p>" + &"</div>".repeat(750);
+        let page = document(&mail, false);
+        assert!(page.contains("<p>Thank you!</p>"));
+        assert_eq!(page.matches("<div>").count(), 0);
     }
 
     #[test]

@@ -385,9 +385,10 @@ fn lines(text: &str) -> String {
 /// The email's HTML made safe to place inside its `<template>`: `<link>` tags inert (as in
 /// the reading view), no `</template>` that would end it early and spill the email's
 /// styles over the page, and no `<plaintext>` that would swallow the rest of the page.
+/// Mail nested too deep to be drawn is brought up first, as there too.
 /// Tag names can only be written literally, in any letter case, so no parser is needed.
 fn contained(html: &str) -> String {
-    let html = crate::webview::without_loading_tags(html);
+    let html = crate::webview::without_loading_tags(&crate::webview::shallow(html));
     let mut out = String::with_capacity(html.len());
     let bytes = html.as_bytes();
     let mut done = 0;
@@ -700,6 +701,14 @@ mod tests {
         assert!(out.contains("<pre>rest<meta rel=preconnect"));
         // Words that only start the same are left alone.
         assert_eq!(contained("<templates><linked>"), "<templates><linked>");
+    }
+
+    #[test]
+    fn mail_nested_deeper_than_a_page_draws_is_printed() {
+        let mail = "<div>".repeat(750) + "<p>Thank you!</p>" + &"</div>".repeat(750);
+        let out = contained(&mail);
+        assert!(out.contains("<p>Thank you!</p>"));
+        assert_eq!(out.matches("<div>").count(), 0);
     }
 
     #[test]
